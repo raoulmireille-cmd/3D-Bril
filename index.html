@@ -2,7 +2,7 @@
 <html lang="nl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mijn 3D-spellen</title>
-<meta name="claude:search" content="Startscherm voor een verzameling 3D-spellen. In een zonnig veld staan gekleurde deuren, elke deur opent een spel, zoals een keukencontrole over voedselveiligheid. Werkt op telefoon, computer en in een VR-bril. Spelmenu, game launcher, hub.">
+<meta name="claude:search" content="Startscherm voor een verzameling 3D-spellen. In een zonnig veld staan gekleurde deuren, elke deur opent een spel, zoals een keukencontrole over voedselveiligheid of een 3D-blokkenpuzzel. Werkt op telefoon, computer en in een VR-bril. Spelmenu, game launcher, hub.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grandstander:wght@700;800&family=Nunito:wght@500;700;800&display=swap">
 <style>
 /* Een zonnige dag: lucht, gras, wit en tomaat. Eén vast palet, want het is een 3D-wereld. */
@@ -95,6 +95,11 @@ const THEMA={
   /* houten raket links, ringplaneet rechts */
   cyl(g,.15,.18,.62,'#d8412f',-1.08,.5,.3);add(g,new T.ConeGeometry(.15,.3,20),'#fff4dc',-1.08,.96,.3);bol(g,.075,'#7fd0e0',-1.08,.62,.45,1,1,.5);for(let i=0;i<3;i++){const a=i*2.094+.5,f=box(g,.03,.3,.2,'#f0b429',-1.08+Math.sin(a)*.22,.16,.3+Math.cos(a)*.22);f.rotation.y=a}
   bol(g,.25,'#3fa7a0',1.08,.42,.3,1,1,1,22);const ring=add(g,new T.TorusGeometry(.38,.03,8,40),'#fff4dc',1.08,.42,.3);ring.rotation.set(1.3,.3,0);cyl(g,.03,.12,.2,'#8a5a33',1.08,.1,.3)},
+ blokken(g,binnen){
+  const k=(o,c,x,y,z,s=.24,r=0)=>{box(o,s,s,s,c,x,y+s/2,z).rotation.y=r};
+  k(g,'#d8351f',-1.2,0,.25,.24,.1);k(g,'#2f7de0',-.94,0,.3,.24,-.12);k(g,'#f4b400',-1.07,.24,.27,.24,.3);k(g,'#5aa83a',-1.07,.48,.27,.24,-.2);
+  k(g,'#7a55c7',1.02,0,.25,.24,-.1);k(g,'#f28a1c',1.28,0,.28,.24,.15);k(g,'#f28bb0',1.04,.24,.26,.24,.2);
+  for(const[x,y,c]of[[0,0,'#d8351f'],[1,0,'#d8351f'],[2,0,'#d8351f'],[0,1,'#f28a1c'],[1,1,'#f28a1c'],[0,2,'#f4b400']])k(binnen,c,-.22+x*.23,.05+y*.23,-.95,.22)},
  gewoon(g){for(const s of[-1,1]){cyl(g,.17,.12,.26,'#c8693a',s*1.02,.13,.3);bol(g,.2,'#3f8f36',s*1.02,.42,.3);for(let i=0;i<5;i++)bol(g,.04,'#f4b400',s*1.02+Math.sin(i*1.3)*.16,.46+Math.cos(i*2)*.1,.3+.14*Math.cos(i))}}
 };
 

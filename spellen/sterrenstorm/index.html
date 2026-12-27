@@ -1,608 +1,214 @@
 <!DOCTYPE html>
-<html lang="nl">
-<head>
-<meta charset="utf-8">
+<html lang="nl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Grensvuur</title>
-<meta name="claude:search" content="Grensvuur is een originele arcade-ruimteschieter voor de Meta Quest-bril (WebXR), ook speelbaar met muis of vinger. De speler vliegt een gevechtsschip boven een geringde planeet en vecht tegen eskaders van een vijandelijke vloot, met tijdvertraging, versterkingen en een slagschip als eindbaas. Donker en filmisch. VR space shooter, space combat.">
-<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@400;600;800&display=swap" rel="stylesheet">
+<title>Sterrenstorm</title>
+<meta name="claude:search" content="Een 3D-arcadespel in de ruimte. De speler bestuurt een houten raket en schiet golven op hol geslagen opwindspeelgoed weg: tollen, blikken robots en ringplaneten, met kometenstormen, sterren als extra's en een record. Te spelen op telefoon, computer en in een VR-bril. Ruimteschieter, shoot 'em up.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grandstander:wght@700;800&family=Nunito:wght@500;700;800&display=swap">
 <style>
-:root{color-scheme:dark;--bg:#07090d;--ink:#e6e9ea;--coral:#e8602c;--mint:#9fe3f5}
+/* Speelgoed in de nacht: pruimpaars, crème, koraal en mosterdgeel. Eén vast palet, want het is een 3D-wereld. */
+:root{color-scheme:light;--nacht:#2b1f4d;--ink:#241a40;--rood:#d8412f;--creme:#fff4dc}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:19px/1.45 "Saira Condensed","Arial Narrow",sans-serif;overflow:hidden}
-canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
-#hud{position:fixed;inset:0 0 auto 0;padding:16px 20px;display:flex;gap:24px;justify-content:space-between;pointer-events:none;font-weight:700;font-size:20px;text-shadow:0 1px 6px #000}
-#menu{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:clamp(20px,5vw,56px);background:linear-gradient(to top,#07090df2 8%,#07090d99 45%,#07090d00 78%);overflow:auto;pointer-events:none}
-#menu>*{pointer-events:auto}
-#menu[hidden],#hud[hidden]{display:none}
-h1{font-weight:800;font-size:clamp(52px,11vw,108px);line-height:.95;margin:0 0 8px}
-p{margin:0 0 14px;max-width:56ch}
-.row{display:flex;flex-wrap:wrap;gap:12px;margin:6px 0 14px}
-button{font:800 20px/1 "Saira Condensed","Arial Narrow",sans-serif;min-height:52px;padding:14px 24px;border:0;border-radius:2px;background:var(--coral);color:#0a0c10;cursor:pointer}
-button.alt{background:var(--ink)}
-button:disabled{opacity:.45;cursor:default}
-button:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
-#vrnote{font-size:17px;margin:0}
-</style>
-</head>
-<body>
-<canvas id="c"></canvas>
-<div id="hud" hidden><span id="h1"></span><span id="h2"></span><span id="h3"></span></div>
-<div id="menu">
-  <h1 id="title">Grensvuur</h1>
-  <p id="lead">De vloot van de IJzerlinie is door de grens gebroken. Jij vliegt de Reiger, het laatste schip dat nog tussen hen en de kolonie staat.</p>
-  <div class="row"><button id="vr" disabled>Start VR</button><button id="play" class="alt">Speel op dit scherm</button></div>
-  <p id="how">Muis of vinger: sturen. Ingedrukt houden: schieten. Spatie of twee vingers: tijd vertragen. P: pauze.<br>Quest: je hand is het schip. Trekker schiet, de knop onder je middelvinger vertraagt de tijd.</p>
-  <p id="vrnote">VR wordt gecontroleerd…</p>
-</div>
-<script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
+html,body{height:100%;margin:0;overflow:hidden;background:var(--nacht);color:var(--ink);font:500 17px/1.45 Nunito,Arial,sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#bar{position:fixed;inset:12px 12px auto;display:flex;gap:10px;justify-content:center;align-items:center;font:700 20px/1 Grandstander,Nunito,Arial,sans-serif}
+#bar span{background:var(--creme);padding:11px 14px;border-radius:10px;white-space:nowrap}
+#bar button{width:44px;min-height:44px;margin:0;padding:0;display:grid;place-items:center;border:0;background:var(--creme)}
+#bericht{position:fixed;left:0;right:0;top:38%;padding:0 16px;text-align:center;color:var(--creme);font:800 clamp(32px,6vw,52px)/1.05 Grandstander,Nunito,Arial,sans-serif;pointer-events:none}
+#paneel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;background:var(--creme);padding:24px;border-radius:18px}
+h1{font:800 38px/1.05 Grandstander,Nunito,Arial,sans-serif;margin:0 0 10px}
+#paneel p{margin:0 0 14px;white-space:pre-line}
+button{display:block;width:100%;min-height:50px;margin-top:10px;padding:10px 16px;border:0;border-radius:12px;background:#e6d9f2;color:var(--ink);font:800 17px/1.3 Nunito,Arial,sans-serif;cursor:pointer}
+button:hover{background:#d6c3ea}button.hoofd{background:var(--rood);color:#fff}button.hoofd:hover{background:#b33122}
+button:focus-visible{outline:4px solid #7b4fc0;outline-offset:2px}
+@media(max-width:480px){#bar{gap:6px;font-size:16px}#bar span{padding:12px 9px}}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<div id="bar" hidden><span id="score"></span><span id="golf"></span><span id="levens"></span><button id="pauze" aria-label="Pauze"><svg width="18" height="18" fill="currentColor"><path d="M3 1h4v16H3zM11 1h4v16h-4z"/></svg></button></div>
+<div id="bericht" aria-live="polite" hidden></div>
+<section id="paneel" role="dialog"><h1>Sterrenstorm</h1><p>Het spel wordt geladen.</p></section>
+<script src="../../three.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),T=THREE,RUST=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a),klem=(x,a,b)=>Math.max(a,Math.min(b,x));
 
-// ---------- Basis ----------
-const $ = id => document.getElementById(id);
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-const rnd = (a, b) => a + Math.random() * (b - a);
-const clamp = THREE.MathUtils.clamp, smooth = THREE.MathUtils.smoothstep;
-const COL = { bg: 0x07090d, hull: 0xb9bdbb, grey: 0x8b9397, gun: 0x59626a, black: 0x1a1d21, rust: 0xa8432a, ochre: 0xc98a2b, bolt: 0x9fe3f5, fire: 0xff5a1f, hot: 0xffd29a, eng: 0x58b8ff };
+/* ---------- Scène ---------- */
+const scene=new T.Scene();scene.background=new T.Color('#2b1f4d');
+const camera=new T.PerspectiveCamera(55,1,.05,200);
+const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local-floor');
+document.body.prepend(renderer.domElement);const doek=renderer.domElement;
+scene.add(new T.HemisphereLight('#fff6e6','#8a6fc4',2.2));const zon=new T.DirectionalLight('#fff0d0',1.8);zon.position.set(2,5,4);scene.add(zon);
 
-const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.xr.enabled = true;
-renderer.xr.setReferenceSpaceType('local-floor');
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(COL.bg);
-const camera = new THREE.PerspectiveCamera(70, 1, 0.05, 400);
-camera.position.set(0, 1.6, 0);
-scene.add(camera);
-// Alles van het spel hangt in "world", zodat het zich naar de speler kan richten (ook zittend).
-const world = new THREE.Group();
-scene.add(world);
-scene.add(new THREE.HemisphereLight(0x8fa6bd, 0x3a2a22, 1.15));
-const sun = new THREE.DirectionalLight(0xffe2bd, 3.6);
-sun.position.set(-9, 6, 4);
-scene.add(sun);
+/* Een model = losse vormen samengevoegd tot één vlot te tekenen geheel */
+const model=delen=>{const p=[],n=[],k=[],o=new T.Object3D();
+ for(const[geo,kleur,pos=[0,0,0],sch=[1,1,1],rot=[0,0,0]]of delen){o.position.set(...pos);o.scale.set(...sch);o.rotation.set(...rot);o.updateMatrix();const g=(geo.index?geo.toNonIndexed():geo.clone()).applyMatrix4(o.matrix),c=new T.Color(kleur);
+  p.push(...g.attributes.position.array);n.push(...g.attributes.normal.array);for(let i=0;i<g.attributes.position.count;i++)k.push(c.r,c.g,c.b)}
+ const u=new T.BufferGeometry();u.setAttribute('position',new T.Float32BufferAttribute(p,3));u.setAttribute('normal',new T.Float32BufferAttribute(n,3));u.setAttribute('color',new T.Float32BufferAttribute(k,3));return u};
+const B=(...a)=>new T.BoxGeometry(...a),C=(a,b,h,s=16)=>new T.CylinderGeometry(a,b,h,s),S=(r,a=14,b=10)=>new T.SphereGeometry(r,a,b);
+const verf=new T.MeshLambertMaterial({vertexColors:true}),flits=new T.MeshBasicMaterial({color:'#fff4dc'});
+const GEO={
+ raket:model([[C(.075,.09,.34),'#d8412f',[0,0,0],[1,1,1],[-Math.PI/2,0,0]],[new T.ConeGeometry(.075,.17,16),'#fff4dc',[0,0,-.255],[1,1,1],[-Math.PI/2,0,0]],[S(.05),'#7fd0e0',[0,.07,-.06],[1,.8,1.5]],
+  [B(.44,.025,.13),'#fff4dc',[0,-.01,.07]],[B(.05,.035,.2),'#f0b429',[-.22,0,.04]],[B(.05,.035,.2),'#f0b429',[.22,0,.04]],[B(.025,.15,.12),'#f0b429',[0,.1,.12]],[C(.05,.07,.06),'#54407f',[0,0,.2],[1,1,1],[Math.PI/2,0,0]]]),
+ tol:model([[new T.ConeGeometry(.17,.2,20),'#f0b429',[0,-.09,0],[1,1,1],[Math.PI,0,0]],[C(.175,.175,.05,20),'#d8412f',[0,.03,0]],[C(.07,.17,.09,20),'#fff4dc',[0,.1,0]],[C(.02,.02,.12,8),'#54407f',[0,.2,0]],[S(.035),'#d8412f',[0,.27,0]]]),
+ robot:model([[B(.28,.2,.2),'#3fa7a0',[0,.05,0]],[B(.2,.12,.16),'#2f7f86',[0,-.12,0]],[S(.045),'#fff4dc',[-.07,.07,.1]],[S(.045),'#fff4dc',[.07,.07,.1]],[S(.02),'#241a40',[-.07,.07,.14]],[S(.02),'#241a40',[.07,.07,.14]],[B(.14,.02,.02),'#241a40',[0,-.02,.1]],[C(.01,.01,.1,6),'#fff4dc',[0,.2,0]],[S(.03),'#d8412f',[0,.26,0]],[B(.05,.16,.06),'#f0b429',[-.18,-.02,0]],[B(.05,.16,.06),'#f0b429',[.18,-.02,0]]]),
+ ring:model([[S(.16,20,14),'#e9785f'],[S(.162,20,6),'#f6b48f',[0,.0,0],[1.01,.25,1.01]],[new T.TorusGeometry(.25,.028,8,32),'#fff4dc',[0,0,0],[1,1,1],[1.25,.25,0]],[S(.05),'#fff4dc',[0,.05,.13]],[S(.024),'#241a40',[0,.05,.175]]]),
+ komeet:model([[new T.IcosahedronGeometry(.17,0),'#9a7bb8'],[new T.IcosahedronGeometry(.1,0),'#7a5c9c',[.1,.05,.05]],[new T.IcosahedronGeometry(.08,0),'#b79ad0',[-.09,-.06,.08]]]),
+ ster:(()=>{const s=new T.Shape();for(let i=0;i<10;i++){const r=i%2?.08:.18,a=i*Math.PI/5;s[i?'lineTo':'moveTo'](Math.sin(a)*r,Math.cos(a)*r)}return model([[new T.ExtrudeGeometry(s,{depth:.05,bevelEnabled:false}),'#ffcf3f',[0,0,-.025]]])})()};
 
-// ---------- Vormen ----------
-// Voegt onderdelen samen tot één geometrie met kleuren per hoekpunt: één tekenopdracht per vijand.
-function merge(parts) {
-  const pos = [], nor = [], col = [], c = new THREE.Color();
-  for (const [geo, color, m, glow] of parts) {
-    const g = geo.index ? geo.toNonIndexed() : geo.clone();
-    if (m) g.applyMatrix4(m);
-    g.computeVertexNormals(); // vlakke, harde platen
-    c.set(color); if (glow) c.multiplyScalar(3); // boven 1 = lichtgevend, zie hullMat
-    pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array);
-    for (let i = 0; i < g.attributes.position.count; i++) col.push(c.r, c.g, c.b);
-  }
-  const out = new THREE.BufferGeometry();
-  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  return out;
-}
-const at = (x, y, z, rx = 0, ry = 0, rz = 0, s = 1) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), V(s, s, s));
+/* Achtergrond: sterren en grote speelgoedplaneten */
+{const p=[],k=[],kl=['#fff4dc','#f6b48f','#ffcf3f','#c9b3ea'].map(c=>new T.Color(c));for(let i=0;i<1100;i++){const v=new T.Vector3().randomDirection().multiplyScalar(rnd(45,90)),c=kl[i%4];p.push(v.x,v.y,v.z);k.push(c.r,c.g,c.b)}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(k,3));scene.add(new T.Points(g,new T.PointsMaterial({size:.32,vertexColors:true})));
+ const zet=(geo,x,y,z)=>{const m=new T.Mesh(geo,verf);m.position.set(x,y,z);scene.add(m);return m};
+ zet(model([[S(7,40,28),'#e9785f'],[S(7.03,40,10),'#f6b48f',[0,1.6,0],[.98,.12,.98]],[S(7.03,40,10),'#c9563f',[0,-2,0],[.965,.14,.965]],[new T.TorusGeometry(10,.5,6,70),'#fff4dc',[0,0,0],[1,1,.2],[1.35,.2,0]]]),-21,9,-40);
+ zet(model([[S(3.4,30,20),'#3fa7a0'],[S(1.3),'#6cc7b8',[1.5,1.4,2.2]],[S(.9),'#6cc7b8',[-1.6,-.4,2.5]]]),20,2,-34);
+ zet(model([[S(2,24,16),'#f0b429'],[S(.5),'#d6951a',[.6,.7,1.5]],[S(.35),'#d6951a',[-.7,-.2,1.65]]]),12,16,-42);
+ zet(model([[S(5,30,20),'#8463b8'],[S(5.02,30,8),'#a184cf',[0,.6,0],[.99,.2,.99]]]),8,-2,42)}
 
-const sph = r => new THREE.SphereGeometry(r, 10, 7);
-const box = (x, y, z) => new THREE.BoxGeometry(x, y, z);
-const cyl = (r1, r2, l, n = 8) => new THREE.CylinderGeometry(r1, r2, l, n).rotateX(Math.PI / 2); // langs z, r1 aan de +z-kant
-// Taps toelopende romp langs z: (w1,h1) aan de achterkant (-z), (w2,h2) aan de neus (+z)
-function hull(w1, h1, w2, h2, l, dx = 0, dy = 0) {
-  const g = box(1, 1, l), p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) { const f = p.getZ(i) > 0; p.setXY(i, p.getX(i) * (f ? w2 : w1) + (f ? dx : 0), p.getY(i) * (f ? h2 : h1) + (f ? dy : 0)); }
-  return g;
-}
-const PI = Math.PI;
-const GEO = {
-  // Haak: snelle jager met twee ongelijke rompen en een brug ertussen
-  haak: merge([
-    [hull(0.34, 0.42, 0.1, 0.12, 1.9), COL.gun, at(-0.52, 0, 0.1)], [hull(0.26, 0.32, 0.08, 0.1, 1.35), COL.gun, at(0.55, -0.02, -0.12)],
-    [hull(0.36, 0.1, 0.12, 0.06, 1.0), COL.rust, at(-0.52, 0.2, -0.1)], [hull(1.0, 0.2, 0.8, 0.12, 0.55), COL.grey, at(0, 0.02, -0.25)],
-    [hull(0.36, 0.26, 0.22, 0.1, 0.6), COL.black, at(0.08, 0.14, -0.1)], [box(0.2, 0.05, 0.05), COL.fire, at(0.08, 0.16, 0.2), 1],
-    [hull(0.7, 0.05, 0.12, 0.04, 0.7, -0.35), COL.grey, at(-0.95, -0.06, -0.35)], [hull(0.45, 0.05, 0.1, 0.04, 0.5, 0.25), COL.rust, at(0.84, -0.06, -0.4)],
-    [cyl(0.12, 0.15, 0.2), COL.black, at(-0.52, 0, -0.93)], [cyl(0.1, 0.1, 0.05), COL.fire, at(-0.52, 0, -1.04), 1], [cyl(0.08, 0.08, 0.05), COL.fire, at(0.55, 0, -0.84), 1]]),
-  // Moker: zwaar gepantserd kanonschip
-  moker: merge([
-    [hull(1.0, 0.7, 0.62, 0.34, 1.7), COL.grey], [hull(0.56, 0.4, 0.3, 0.14, 0.9), COL.gun, at(0, 0.45, -0.3)], [box(0.3, 0.06, 0.05), COL.fire, at(0, 0.44, 0.17), 1],
-    [hull(0.34, 0.95, 0.2, 0.55, 1.3), COL.gun, at(-0.78, -0.08, -0.1, 0, 0, 0.22)], [hull(0.34, 0.95, 0.2, 0.55, 1.3), COL.gun, at(0.78, -0.08, -0.1, 0, 0, -0.22)],
-    [box(0.1, 0.62, 0.7), COL.rust, at(-0.98, -0.08, -0.1, 0, 0, 0.22)], [box(0.1, 0.62, 0.7), COL.rust, at(0.98, -0.08, -0.1, 0, 0, -0.22)],
-    [cyl(0.06, 0.08, 1.1), COL.black, at(-0.3, -0.38, 0.6)], [cyl(0.06, 0.08, 1.1), COL.black, at(0.3, -0.38, 0.6)], [cyl(0.15, 0.2, 0.5), COL.black, at(0, -0.4, 0.05)],
-    [hull(0.05, 0.6, 0.05, 0.1, 0.7), COL.grey, at(0, 0.75, -0.6)],
-    ...[-0.32, 0, 0.32].map(x => [cyl(0.13, 0.13, 0.06), COL.fire, at(x, 0, -0.88), 1])]),
-  // Angel: onbemande speer die op je afduikt
-  angel: merge([
-    [cyl(0.03, 0.2, 1.5, 6), COL.black, at(0, 0, 0.3)], [cyl(0.2, 0.14, 0.5, 6), COL.gun, at(0, 0, -0.65)], [cyl(0.215, 0.215, 0.1, 6), COL.rust, at(0, 0, -0.35)],
-    ...[0, 1, 2].map(i => [hull(0.06, 0.75, 0.03, 0.12, 0.9), COL.grey, new THREE.Matrix4().makeRotationZ(i * PI * 2 / 3).multiply(at(0, 0.42, -0.45))]),
-    [sph(0.09), COL.fire, at(0, 0.14, 0.35), 1], [cyl(0.12, 0.12, 0.05, 6), COL.fire, at(0, 0, -0.92), 1]]),
-  // De Reiger: lange snavelneus en geknikte vleugels. Neus naar -z.
-  ship: merge([
-    [hull(0.2, 0.17, 0.05, 0.04, 0.95), COL.hull, at(0, 0, -0.12, 0, PI)], [hull(0.12, 0.09, 0.05, 0.03, 0.4), COL.black, at(0, 0.09, -0.1, 0, PI)],
-    [hull(0.05, 0.02, 0.03, 0.02, 0.5), COL.ochre, at(0, 0.052, -0.36, 0.06, PI)],
-    ...[-1, 1].flatMap(k => [
-      [hull(0.3, 0.035, 0.24, 0.02, 0.34), COL.hull, at(k * 0.2, 0.05, 0.14, 0, PI, k * 0.35)], [hull(0.26, 0.03, 0.14, 0.015, 0.26, k * 0.05), COL.grey, at(k * 0.44, 0.06, 0.18, 0, PI, -k * 0.25)],
-      [hull(0.07, 0.034, 0.05, 0.026, 0.27), COL.ochre, at(k * 0.53, 0.036, 0.18, 0, PI, -k * 0.25)],
-      [cyl(0.018, 0.018, 0.46, 6), COL.black, at(k * 0.36, 0.085, -0.05)], [cyl(0.055, 0.045, 0.34), COL.gun, at(k * 0.12, 0.0, 0.3)], [cyl(0.04, 0.04, 0.02), COL.eng, at(k * 0.12, 0, 0.475), 1]]),
-    [hull(0.02, 0.2, 0.015, 0.04, 0.24), COL.grey, at(0, 0.14, 0.26, 0, PI)]])
-};
-// Metaal met plaatnaden: het patroon komt uit de shader, dus er hoeft geen textuur geladen te worden
-function hullMat(scale = 5) {
-  const m = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 38, specular: 0x4a5258 });
-  m.onBeforeCompile = sh => {
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=position;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vO;')
-      .replace('#include <color_fragment>', `#include <color_fragment>
-        vec3 nO=abs(normalize(cross(dFdx(vO),dFdy(vO))));
-        vec3 q=vO*vec3(${scale.toFixed(2)},${(scale * 1.6).toFixed(2)},${(scale * 0.7).toFixed(2)})+.137;
-        vec3 ln=smoothstep(.44,.49,abs(fract(q)-.5))*(1.-step(.6,nO))*(1.-smoothstep(.1,.5,fwidth(q)));
-        float hs=fract(sin(dot(floor(q),vec3(12.99,78.23,37.72)))*43758.5);
-        diffuseColor.rgb*=(.68+.42*hs)*(1.-.6*max(ln.x,max(ln.y,ln.z)));`)
-      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\nif(max(vColor.r,max(vColor.g,vColor.b))>1.5)gl_FragColor=vec4(min(vColor*.55,vec3(1.)),1.);');
-  };
-  m.customProgramCacheKey = () => 'hull' + scale;
-  return m;
-}
+/* ---------- Speelveld: u = links/rechts, v = afstand vanaf jou ---------- */
+const UMAX=1.75,plek=(o,u,v)=>o.set(u,1+v*.22,-1.6-v);
+{const m=new T.MeshBasicMaterial({color:'#8f78c9'});for(const s of[-1,1])for(let i=0;i<9;i++){const l=new T.Mesh(S(.035,8,6),m);plek(l.position,s*(UMAX+.22),i*.75);scene.add(l)}}
+const schip=new T.Mesh(GEO.raket,verf);scene.add(schip);
+const vlam=new T.Mesh(new T.ConeGeometry(.05,.2,10),new T.MeshBasicMaterial({color:'#ffcf3f'}));vlam.rotation.x=Math.PI/2;vlam.position.z=.31;schip.add(vlam);
+const schild=new T.Mesh(S(.34,20,14),new T.MeshBasicMaterial({color:'#7fd0e0',transparent:true,opacity:.3,depthWrite:false}));schip.add(schild);
+const kuddel=(geo,mt,n)=>{const m=new T.InstancedMesh(geo,mt,n);m.frustumCulled=false;m.count=0;scene.add(m);return m};
+const mKogel=kuddel(new T.CapsuleGeometry(.022,.13,3,8).rotateX(Math.PI/2),new T.MeshBasicMaterial({color:'#ffe58a'}),80),mVuur=kuddel(S(.05,10,8),new T.MeshBasicMaterial({color:'#ff8a6b'}),80),mGruis=kuddel(B(.05,.05,.05),new T.MeshBasicMaterial(),260);
+const hulp=new T.Object3D();
 
-// ---------- Decor ----------
-// Nevel en planeet worden één keer gerekend en daarna als plaatje gebruikt: dat houdt de bril vloeiend.
-const NOISE = `
-  float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
-  float ns(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
-    return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),
-      mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
-  float fbm(vec3 p){float a=.5,s=0.;for(int i=0;i<6;i++){s+=a*ns(p);p=p*2.03+7.1;a*=.5;}return s;}`;
-const DIRV = 'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
-function bake(size, frag) {
-  const rt = new THREE.WebGLCubeRenderTarget(size, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), sc = new THREE.Scene();
-  const b = new THREE.Mesh(new THREE.SphereGeometry(5, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader: DIRV, fragmentShader: 'varying vec3 p;' + NOISE + frag }));
-  sc.add(b); new THREE.CubeCamera(0.1, 20, rt).update(renderer, sc); return rt.texture;
-}
-const skyTex = bake(768, `void main(){vec3 d=normalize(p);
-  float w=fbm(d*2.2+3.),n=fbm(d*3.+w*2.4),band=exp(-pow((d.y*.9+d.x*.35-.12)*2.3,2.));
-  float dust=fbm(d*7.+n*2.);
-  vec3 c=vec3(.012,.018,.03);
-  c+=band*smoothstep(.35,.8,n)*vec3(.16,.21,.29);
-  c+=band*smoothstep(.5,.85,w)*vec3(.24,.10,.04);
-  c*=1.-.75*band*smoothstep(.45,.62,dust);
-  gl_FragColor=vec4(sqrt(c)*.8+(h3(d*900.)-.5)*.008,1.);}`);
-world.add(new THREE.Mesh(new THREE.SphereGeometry(300, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { t: { value: skyTex } }, vertexShader: DIRV, fragmentShader: 'varying vec3 p;uniform samplerCube t;void main(){gl_FragColor=vec4(textureCube(t,vec3(-p.x,p.yz)).rgb,1.);}' })));
-for (const [n, size, op] of [[2200, 0.8, 0.75], [260, 1.7, 1]]) {
-  const sp = [], sc = [];
-  for (let i = 0; i < n; i++) { const v = V().randomDirection().multiplyScalar(280), k = rnd(0.35, 1), w = Math.random(); sp.push(v.x, v.y, v.z); sc.push(k, k * (w < 0.2 ? 0.75 : 0.95), k * (w < 0.2 ? 0.55 : 1)); }
-  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); sg.setAttribute('color', new THREE.Float32BufferAttribute(sc, 3));
-  world.add(new THREE.Points(sg, new THREE.PointsMaterial({ vertexColors: true, size, transparent: true, opacity: op, depthWrite: false })));
-}
-// Planeet: stormwolken, donkere kant met steden, dunne dampkring en een ring van puin
-const SUN = 'const vec3 L=vec3(-.78,.52,.35);';
-const planetTex = bake(768, `void main(){vec3 d=normalize(p);float w=fbm(d*vec3(3.,5.,3.));
-  float n=fbm(d*vec3(3.,9.,3.)+w*2.2),st=fbm(d*9.+n*3.);
-  vec3 c=mix(vec3(.10,.13,.15),vec3(.42,.36,.29),smoothstep(.3,.7,n));c=mix(c,vec3(.72,.70,.66),smoothstep(.52,.78,st)*.8);
-  c=mix(c,vec3(.20,.09,.05),smoothstep(.58,.75,w)*.7);
-  gl_FragColor=vec4(c,smoothstep(.62,.72,fbm(d*26.))*smoothstep(.45,.6,w));}`);
-const planet = new THREE.Group(); planet.position.set(62, -46, -165); planet.rotation.z = 0.32; world.add(planet);
-const globe = new THREE.Mesh(new THREE.SphereGeometry(72, 64, 40), new THREE.ShaderMaterial({ uniforms: { t: { value: planetTex }, r: { value: 0 } },
-  vertexShader: 'varying vec3 p,n,v;void main(){p=position;n=normalize(position);vec4 w=modelViewMatrix*vec4(position,1.);v=normalize(-w.xyz);n=normalize(normalMatrix*normal);p=position;gl_Position=projectionMatrix*w;}',
-  fragmentShader: `varying vec3 p,n,v;uniform samplerCube t;uniform float r;${SUN}
-    void main(){vec3 d=normalize(p);vec3 e=vec3(d.x*cos(r)-d.z*sin(r),d.y,d.x*sin(r)+d.z*cos(r));vec4 k=textureCube(t,e);
-    float l=dot(d,normalize(L)),day=smoothstep(-.08,.7,l),rim=pow(1.-max(dot(normalize(n),normalize(v)),0.),3.);
-    vec3 c=k.rgb*day*1.15+vec3(1.,.55,.2)*k.a*.7*smoothstep(.05,-.2,l)+rim*vec3(.35,.6,.8)*smoothstep(-.25,.5,l)*1.1;
-    gl_FragColor=vec4(c,1.);}` }));
-planet.add(globe);
-const rock = (r, d = 1) => { const g = new THREE.IcosahedronGeometry(r, d), p = g.attributes.position, seen = {}; for (let i = 0; i < p.count; i++) { const k = [p.getX(i), p.getY(i), p.getZ(i)].map(x => x.toFixed(2)).join(); const f = seen[k] ??= rnd(0.65, 1.15); p.setXYZ(i, p.getX(i) * f, p.getY(i) * f * 0.8, p.getZ(i) * f); } g.computeVertexNormals(); return g; };
-{ const n = 900, m = new THREE.InstancedMesh(rock(1, 0), new THREE.MeshLambertMaterial({ color: 0x9a9184 }), n), o = new THREE.Object3D();
-  for (let i = 0; i < n; i++) { const a = rnd(0, 6.283), r = 96 + 34 * Math.sqrt(Math.random()); o.position.set(Math.cos(a) * r, rnd(-0.8, 0.8), Math.sin(a) * r); o.rotation.set(rnd(0, 6), rnd(0, 6), 0); o.scale.setScalar(rnd(0.15, 0.95)); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }
-  planet.add(m); }
-// Wrakstukken en rotsen in de buurt
-const drift = [];
-for (let i = 0; i < 20; i++) {
-  const r = rnd(0.8, 4), wreck = i % 3 === 0;
-  const g = wreck ? merge([[hull(r, r * 0.7, r * 0.5, r * 0.2, r * 2.4), COL.gun], [box(r * 1.5, r * 0.1, r * 0.8), COL.grey, at(r * 0.4, r * 0.2, 0, 0, 0.3, 0.4)], [cyl(r * 0.2, r * 0.3, r * 1.4), COL.black, at(-r * 0.3, 0, -r * 0.9, 0.3)]]) : rock(r);
-  const m = new THREE.Mesh(g, wreck ? hullMat(2) : new THREE.MeshLambertMaterial({ color: [0x6d6861, 0x57534e][i % 2] })), a = rnd(-1.9, 1.9), k = rnd(30, 75);
-  m.position.set(Math.sin(a) * k, rnd(-24, 9) - (Math.abs(a) < 0.6 ? 14 : 0), -Math.cos(a) * k); m.rotation.set(rnd(-2, 2), rnd(-2, 2), 0); m.userData.w = rnd(-0.12, 0.12); world.add(m); drift.push(m);
-}
-// Lichtstrepen bij de sprong naar de volgende sector
-const WARP = 130, warpG = new THREE.BufferGeometry(), warpA = [];
-for (let i = 0; i < WARP; i++) { const a = rnd(0, 6.283), r = rnd(9, 40); warpA.push([Math.cos(a) * r, Math.sin(a) * r + 2, rnd(-160, 20)]); }
-warpG.setAttribute('position', new THREE.BufferAttribute(new Float32Array(WARP * 6), 3));
-const warp = new THREE.LineSegments(warpG, new THREE.LineBasicMaterial({ color: 0xbfdcf0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); warp.frustumCulled = false; warp.visible = false; world.add(warp);
-let warpT = 0;
-function warpStep(dt) {
-  warpT -= dt; warp.visible = warpT > 0; if (!warp.visible) return; const k = Math.sin(clamp(warpT / 1.6, 0, 1) * PI), p = warpG.attributes.position;
-  warpA.forEach((s, i) => { s[2] += dt * 190 * k; if (s[2] > 20) s[2] -= 180; p.setXYZ(i * 2, s[0], s[1], s[2]); p.setXYZ(i * 2 + 1, s[0], s[1], s[2] - 1 - 26 * k); }); p.needsUpdate = true; warp.material.opacity = 0.55 * k;
-}
+/* ---------- Toestand ---------- */
+let spel=null,record=0;try{record=+localStorage.getItem('sterrenstorm-record')||0}catch{}
+const VIJAND={tol:{p:50,l:1},robot:{p:80,l:1},ring:{p:150,l:2},komeet:{p:30,l:1}};
+const nieuwObj=(geo,extra)=>{const m=new T.Mesh(geo,verf);scene.add(m);return Object.assign({m,u:0,v:9},extra)};
+const opruimen=()=>{if(spel)for(const o of[...spel.vijanden,...spel.sterren])o.m.removeFromParent()};
+function start(){opruimen();spel={score:0,levens:3,golf:0,u:0,doel:0,vijanden:[],kogels:[],vuur:[],gruis:[],sterren:[],wacht:1.4,duik:3,her:0,veilig:2,drie:0,schild:false,gedood:0,tik:0,klaar:false};
+ toon(null);volgende();geluid([392,523,659,784],.09)}
+function volgende(){const s=spel;s.golf++;s.wacht=1.5;s.storm=s.golf%4===0;meld(s.storm?'Kometenstorm!':'Golf '+s.golf);s.vuur.length=0}
+function vulGolf(){const s=spel,n=s.golf;
+ if(s.storm){for(let i=0;i<20+n;i++)s.vijanden.push(nieuwObj(GEO.komeet,{soort:'komeet',l:1,staat:'val',wacht:i*Math.max(.2,.42-n*.015),u:rnd(-UMAX,UMAX),v:7,snel:rnd(1.9,2.8)+n*.1,du:rnd(-.25,.25)}));return}
+ const rijen=[['ring',4],['robot',n>2?8:6],['tol',8],...(n>2?[['tol',8]]:[]),...(n>5?[['robot',8]]:[])];let i=0;
+ rijen.forEach(([soort,k],r)=>{for(let c=0;c<k;c++){const kant=(r+(c>=k/2))%2?1:-1;s.vijanden.push(nieuwObj(GEO[soort],{soort,l:VIJAND[soort].l,staat:'in',t:0,wacht:r*1.1+(c%(k/2|0))*.16,duur:2.3,su:(c-(k-1)/2)*.4,sv:5.5-r*.46,
+   pad:[[kant*2.9,6.6],[-kant*1.6,3.6],[kant*1.9,1.9]],fase:i++*.7}))}})}
+const bez=(a,b,c,d,t)=>{const q=1-t;return q*q*q*a+3*q*q*t*b+3*q*t*t*c+t*t*t*d};
 
-// ---------- Schip, vizier, kogels, vonken ----------
-const ship = new THREE.Mesh(GEO.ship, hullMat(14));
-world.add(ship);
-const flame = new THREE.Group(); ship.add(flame); flame.position.z = 0.48;
-for (const x of [-0.12, 0.12]) { const f = new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.36, 8).rotateX(PI / 2).translate(0, 0, 0.18), new THREE.MeshBasicMaterial({ color: COL.eng, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false })); f.position.x = x; flame.add(f); }
-const shield = new THREE.Mesh(new THREE.IcosahedronGeometry(0.62, 1), new THREE.MeshBasicMaterial({ color: COL.eng, wireframe: true, transparent: true, opacity: 0.35 }));
-ship.add(shield);
-const reticle = new THREE.Mesh(merge([0, 1, 2, 3].map(i => [box(0.34, 0.05, 0.01), COL.bolt, new THREE.Matrix4().makeRotationZ(i * PI / 2).multiply(at(0.42, 0, 0))])), new THREE.MeshBasicMaterial({ color: COL.bolt, transparent: true, opacity: 0.8, depthTest: false }));
-world.add(reticle);
+/* ---------- Geluid ---------- */
+let ac;const toon1=(f,f2,duur,vol,type,na=0)=>{try{ac??=new AudioContext();ac.resume();const o=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime+na;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f2,t+duur);v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.001,t+duur);o.connect(v).connect(ac.destination);o.start(t);o.stop(t+duur+.02)}catch{}};
+const geluid=(rij,stap)=>rij.forEach((f,i)=>toon1(f,f,.16,.11,'triangle',i*stap));
 
-const dummy = new THREE.Object3D(), tmp = V(), tmp2 = V(), tmpC = new THREE.Color();
-class Pool {
-  constructor(geo, max, add) {
-    this.m = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial(add ? { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false } : {}), max);
-    this.m.frustumCulled = false; this.max = max; this.a = [];
-    this.m.setColorAt(0, tmpC.set(0xffffff)); world.add(this.m); this.m.count = 0;
-  }
-  add(o) { if (this.a.length < this.max) this.a.push(o); }
-  draw(fn) {
-    this.a = this.a.filter(o => !o.dead);
-    this.a.forEach((o, i) => {
-      dummy.position.copy(o.p); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(1); fn(o, dummy);
-      dummy.updateMatrix(); this.m.setMatrixAt(i, dummy.matrix); tmpC.set(o.c); if (o.k !== undefined) tmpC.multiplyScalar(o.k); this.m.setColorAt(i, tmpC);
-    });
-    this.m.count = this.a.length; this.m.instanceMatrix.needsUpdate = true; this.m.instanceColor.needsUpdate = true;
-  }
-}
-const shots = new Pool(cyl(0.045, 0.045, 2.2, 6), 100, true);
-const bullets = new Pool(sph(1), 160);
-const sparks = new Pool(box(1, 1, 1), 320);
-const blasts = new Pool(new THREE.IcosahedronGeometry(1, 2), 60, true);
-const rings = new Pool(new THREE.RingGeometry(0.86, 1, 40), 12, true); rings.m.material.side = THREE.DoubleSide;
-const gifts = new Pool(new THREE.BoxGeometry(0.5, 0.5, 0.5), 8);
+/* ---------- Raak ---------- */
+function gruis(u,v,kleuren,n=10){for(let i=0;i<n&&spel.gruis.length<260;i++){const d=new T.Vector3().randomDirection().multiplyScalar(rnd(.6,2)),p=plek(new T.Vector3(),u,v);spel.gruis.push({p,d,t:rnd(.35,.8),k:new T.Color(kleuren[i%kleuren.length])})}}
+function kapot(e){const s=spel;e.dood=true;e.m.removeFromParent();s.score+=VIJAND[e.soort].p*(e.staat==='duik'?2:1);s.gedood++;gruis(e.u,e.v,['#ffcf3f','#d8412f','#fff4dc','#3fa7a0']);toon1(rnd(300,420),70,.22,.13,'square');tril(.25,25);
+ if(s.gedood%22===0)s.sterren.push(nieuwObj(GEO.ster,{u:e.u,v:e.v}));stand()}
+function geraakt(){const s=spel;if(s.veilig>0)return;
+ if(s.schild){s.schild=false;s.veilig=1;toon1(700,200,.3,.12,'triangle');return meld('Schild weg')}
+ s.levens--;s.veilig=2.4;s.drie=0;gruis(s.u,0,['#d8412f','#fff4dc','#f0b429'],26);toon1(220,40,.6,.2,'sawtooth');tril(.9,180);s.vuur.length=0;stand();if(s.levens<=0){s.klaar=true;s.eind=1.2;schip.visible=false}}
+function einde(){const s=spel,nieuw=s.score>record;if(nieuw){record=s.score;try{localStorage.setItem('sterrenstorm-record',record)}catch{}}geluid(nieuw?[523,659,784,1047]:[392,330,262],.13);
+ toon({titel:nieuw?'Nieuw record!':'Raket kapot',tekst:`${s.score} punten, tot en met golf ${s.golf}.\n${nieuw?'Dit is je beste score tot nu toe.':'Je record is '+record+' punten.'}`,knoppen:[{t:'Nog een keer',hoofd:1,f:start},{t:'Terug naar het begin',f:menu}]})}
 
-// ---------- Tekstborden (voor in de bril) ----------
-function panel(w, h, px) {
-  const cv = document.createElement('canvas'); cv.width = px; cv.height = px * h / w;
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthTest: false }));
-  m.renderOrder = 9; world.add(m);
-  let last = '';
-  m.write = (lines) => { // [tekst, grootte, kleur]
-    const key = JSON.stringify(lines); if (key === last) return; last = key;
-    const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); c.textAlign = 'center'; c.textBaseline = 'middle';
-    const tot = lines.reduce((s, l) => s + l[1] * 1.3, 0); let y = (cv.height - tot) / 2;
-    for (const [s, z, k] of lines) { c.font = `800 ${z}px "Saira Condensed","Arial Narrow",sans-serif`; c.lineWidth = z / 7; c.lineJoin = 'round'; c.strokeStyle = '#07090d'; c.fillStyle = k || '#e6e9ea'; y += z * 0.65; c.strokeText(s, cv.width / 2, y); c.fillText(s, cv.width / 2, y); y += z * 0.65; }
-    t.needsUpdate = true;
-  };
-  return m;
-}
-const msg = panel(5, 2.5, 1024); msg.position.set(0, 2.1, -6);
-const vrHud = panel(1.5, 0.3, 1024); vrHud.position.set(0, 0.85, -1.7); vrHud.rotation.x = -0.5;
+/* ---------- Tekst in beeld en scorebord in de bril ---------- */
+let meldT=0,meldTekst='';const meld=t=>{meldTekst=t;meldT=1.5;$('bericht').textContent=t;$('bericht').hidden=renderer.xr.isPresenting;stand()};
+const sC=document.createElement('canvas');sC.width=1024;sC.height=256;const sT=new T.CanvasTexture(sC);sT.colorSpace=T.SRGBColorSpace;
+const sbord=new T.Mesh(new T.PlaneGeometry(4,1),new T.MeshBasicMaterial({map:sT,transparent:true}));sbord.position.set(0,3.75,-8);sbord.visible=false;scene.add(sbord);
+function stand(){const s=spel;$('bar').hidden=!s||!!paneel||renderer.xr.isPresenting;if(!s)return;const l='♥'.repeat(Math.max(0,s.levens))||'0';
+ $('score').textContent=s.score+' punten';$('golf').textContent='Golf '+s.golf;$('levens').textContent=l;$('levens').setAttribute('aria-label',s.levens+' levens');
+ if(!renderer.xr.isPresenting)return;const c=sC.getContext('2d');c.clearRect(0,0,1024,256);c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff4dc';c.font='800 76px Grandstander,Arial';c.fillText(`${s.score}    Golf ${s.golf}    ${l}`,512,70);c.fillStyle='#ffcf3f';c.font='800 100px Grandstander,Arial';if(meldT>0)c.fillText(meldTekst,512,190);sT.needsUpdate=true}
 
-// ---------- Geluid ----------
-let ac = null, master, noiseBuf;
-function audioOn() {
-  try {
-    if (!ac) {
-      ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = 0.35; master.connect(ac.destination);
-      noiseBuf = ac.createBuffer(1, ac.sampleRate * 0.6, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    }
-    ac.resume();
-  } catch (e) { ac = null; }
-}
-function tone(f0, f1, dur, type = 'triangle', vol = 0.3, delay = 0) {
-  if (!ac) return; const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
-  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); o.connect(g).connect(master); o.start(t); o.stop(t + dur);
-}
-function noise(dur, freq, vol = 0.4) {
-  if (!ac) return; const t = ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-  s.buffer = noiseBuf; f.type = 'bandpass'; f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(freq / 4, t + dur);
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); s.connect(f).connect(g).connect(master); s.start(t); s.stop(t + dur);
-}
-function boom(size = 1) { // diepe dreun met naknetteren
-  if (!ac) return; const t = ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), d = 0.5 + 0.7 * size;
-  s.buffer = noiseBuf; s.loop = true; f.type = 'lowpass'; f.frequency.setValueAtTime(2600, t); f.frequency.exponentialRampToValueAtTime(70, t + d);
-  g.gain.setValueAtTime(Math.min(1, 0.55 * size + 0.2), t); g.gain.exponentialRampToValueAtTime(0.001, t + d); s.connect(f).connect(g).connect(master); s.start(t, Math.random() * 0.5); s.stop(t + d);
-  tone(110, 28, d * 0.8, 'sine', 0.5 * size);
-}
-// Dreigende puls: lage bas, doffe trom en af en toe een metalen slag
-let beatT = 0, beat = 0;
-const BASS = [41.2, 41.2, 41.2, 49, 41.2, 41.2, 38.9, 36.7];
-function music(dt) {
-  if (!ac) return; beatT -= dt; if (beatT > 0) return;
-  beatT = Math.max(0.15, 0.23 - G.wave * 0.005); const b = BASS[(beat >> 3) % 8], k = beat % 8;
-  if (k !== 3 && k !== 6) tone(b * 2, b * 1.98, 0.17, 'sawtooth', 0.07);
-  if (k === 0) { tone(b, b * 0.99, 1.5, 'triangle', 0.35); tone(95, 34, 0.25, 'sine', 0.5); }
-  if (k === 5) tone(80, 34, 0.2, 'sine', 0.35);
-  if (beat % 32 === 28) noise(0.5, 1700, 0.1);
-  beat++;
-}
+/* ---------- Paneel: HTML op het scherm, bord in de bril ---------- */
+let paneel=null,plaatsOver=0,vlak=[],opKnop=-1;
+const pC=document.createElement('canvas');pC.width=pC.height=1024;const pT=new T.CanvasTexture(pC);pT.colorSpace=T.SRGBColorSpace;
+const vrP=new T.Mesh(new T.PlaneGeometry(1.15,1.15),new T.MeshBasicMaterial({map:pT,transparent:true,depthTest:false}));vrP.renderOrder=10;vrP.visible=false;scene.add(vrP);
+function toon(m){paneel=m;const el=$('paneel');el.hidden=!m||renderer.xr.isPresenting;opKnop=-1;vuurt=false;stand();if(!m){vrP.visible=false;return}$('bericht').hidden=true;
+ el.replaceChildren();const mk=(t,x)=>{const e=document.createElement(t);e.textContent=x;el.append(e);return e};mk('h1',m.titel);mk('p',m.tekst);
+ m.knoppen.forEach((k,i)=>{const b=mk('button',k.t);if(k.hoofd)b.className='hoofd';b.onclick=k.f;if(!i&&!el.hidden)b.focus({preventScroll:true})});tekenVR();if(renderer.xr.isPresenting)plaatsOver=3}
+const breek=(c,t,b)=>{const uit=[];for(const a of t.split('\n')){let r='';for(const w of a.split(' ')){const n=r?r+' '+w:w;if(c.measureText(n).width>b&&r){uit.push(r);r=w}else r=n}uit.push(r)}return uit};
+function tekenVR(){const c=pC.getContext('2d'),m=paneel;c.clearRect(0,0,1024,1024);if(!m)return;
+ const leg=teken=>{let y=44;c.textBaseline='top';const schrijf=(t,f,lh)=>{c.font=f;for(const r of breek(c,t,900)){if(teken){c.fillStyle='#241a40';c.fillText(r,60,y)}y+=lh}};schrijf(m.titel,'800 80px Grandstander,Arial',90);schrijf(m.tekst,'700 42px Nunito,Arial',54);y+=16;if(teken)vlak=[];
+  m.knoppen.forEach((k,i)=>{if(teken){vlak.push([y,y+96]);c.fillStyle=k.hoofd?(i===opKnop?'#a82a1c':'#d8412f'):(i===opKnop?'#c3a8e2':'#e6d9f2');c.fillRect(50,y,924,96);c.fillStyle=k.hoofd?'#fff':'#241a40';c.font='800 44px Nunito,Arial';c.fillText(k.t,90,y+26)}y+=112});return y+20};
+ c.textAlign='left';const h=leg(false);c.fillStyle='#fff4dc';c.fillRect(0,0,1024,Math.min(1024,h));leg(true);pT.needsUpdate=true}
+function plaatsPaneel(){const p=new T.Vector3(),d=new T.Vector3();camera.getWorldPosition(p);camera.getWorldDirection(d);d.y=0;d.normalize();vrP.position.copy(p).addScaledVector(d,1.25);vrP.position.y=p.y-.12;vrP.lookAt(p.x,vrP.position.y,p.z);vrP.visible=!!paneel}
+function menu(){opruimen();spel=null;schip.visible=true;const vr=renderer.xr.isPresenting;
+ toon({titel:'Sterrenstorm',tekst:`Het opwindspeelgoed is op hol geslagen! Schiet het weg voordat het je raket raakt. Pak gele sterren voor een schild of drie schoten tegelijk.\n${vr?'Richt met je controller en houd de trekker in. Knijp in de greep voor pauze.':matchMedia('(pointer:coarse)').matches?'Sleep met je vinger. Je raket schiet vanzelf zolang je het scherm aanraakt.':'Beweeg met de muis en houd de knop in, of gebruik de pijltjes en de spatiebalk.'}${record?`\nJe record: ${record} punten.`:''}`,
+  knoppen:[{t:'Start',hoofd:1,f:start},...(vrKan&&!vr?[{t:'Speel met de VR-bril',f:naarVR}]:[]),{t:'Naar het startscherm',f:naarStart}]})}
+function pauze(){if(!spel||paneel||spel.klaar)return;toon({titel:'Pauze',tekst:`${spel.score} punten, golf ${spel.golf}.`,knoppen:[{t:'Verder spelen',hoofd:1,f:()=>toon(null)},{t:'Stoppen',f:menu}]})}
+function naarStart(){if(self!==top)parent.postMessage('naar-startscherm','*');else location.href='../../index.html'}
 
-// ---------- Spelstand ----------
-let best = 0; try { best = +localStorage.getItem('radertij-best') || 0; } catch (e) {}
-const G = { mode: 'menu', paused: false, score: 0, wave: 0, lives: 3, time: 0, combo: 0, comboT: 0, slow: 1, triple: 0, bubble: false, inv: 0, cool: 0, note: '', noteT: 0, waitT: 0, overT: 0 };
-const inp = { fire: false, slow: false, x: 0, y: 0, rumble: () => {} };
-let enemies = [], boss = null;
-const DIALS = [V(-6.5, 3.6, -16), V(6.5, 2.6, -18), V(0, 7.4, -21)];
-const shipPos = V(0, 1.2, -2.2), aim = V(0, 0, -1);
-const KIND = { haak: { hp: 1, pts: 50, r: 0.85 }, moker: { hp: 3, pts: 120, r: 0.95 }, angel: { hp: 1, pts: 90, r: 0.85 } };
+/* ---------- Besturing ---------- */
+let vuurt=false;const toets=new Set(),v3=new T.Vector3();
+const richt=e=>{if(!spel)return;v3.copy(plek(v3,1,0)).project(camera);spel.doel=klem((e.clientX/innerWidth*2-1)/v3.x,-UMAX,UMAX)};
+doek.addEventListener('pointerdown',e=>{if(paneel)return;vuurt=true;richt(e);try{doek.setPointerCapture(e.pointerId)}catch{}});
+doek.addEventListener('pointermove',e=>{if(!paneel&&(vuurt||e.pointerType==='mouse'))richt(e)});
+for(const n of['pointerup','pointercancel'])doek.addEventListener(n,()=>vuurt=false);
+doek.addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('keydown',e=>{if(paneel)return;if(e.key==='Escape'||e.key==='p')return pauze();if([' ','ArrowLeft','ArrowRight','a','d'].includes(e.key)){toets.add(e.key);e.preventDefault()}});
+addEventListener('keyup',e=>toets.delete(e.key));addEventListener('blur',()=>{toets.clear();vuurt=false});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauze()});$('pauze').onclick=pauze;
 
-function explode(p, size) {
-  blasts.add({ p: p.clone(), v: V(), life: 0.16, max: 0.16, s: size * 1.5, c: 0xffffff });
-  for (let i = 0; i < 4; i++) blasts.add({ p: V().randomDirection().multiplyScalar(size * 0.5).add(p), v: V().randomDirection().multiplyScalar(size), life: rnd(0.35, 0.7), max: 0.7, s: size * rnd(0.6, 1.1), c: [COL.fire, COL.hot, 0xb03010][i % 3] });
-  if (size > 0.9) rings.add({ p: p.clone(), v: V(), life: 0.5, max: 0.5, s: size * 4, c: COL.hot, a: rnd(-0.6, 0.6) });
-}
-function burst(p, n, colors, size = 0.16, sp = 5) {
-  for (let i = 0; i < n; i++) sparks.add({ p: p.clone(), v: V().randomDirection().multiplyScalar(rnd(0.3, 1) * sp), life: rnd(0.4, 1), max: 1, s: size * rnd(0.5, 1.4), c: colors[i % colors.length] });
-}
-const say = (t, s = 2) => { G.note = t; G.noteT = s; };
+/* ---------- VR ---------- */
+let vrKan=false,actief=null;const straal=new T.Raycaster(),m4=new T.Matrix4();
+const handen=[0,1].map(i=>{const h=renderer.xr.getController(i);scene.add(h);h.visible=false;const l=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3(0,0,-1)]),new T.LineBasicMaterial({color:'#ffcf3f',depthTest:false}));l.renderOrder=11;l.scale.z=1.2;h.add(l);h.add(new T.Mesh(B(.035,.035,.12),new T.MeshLambertMaterial({color:'#d8412f'})));
+ const o={h,l,bron:null};h.addEventListener('connected',e=>{o.bron=e.data;if(!actief||e.data.handedness==='right')actief=o});h.addEventListener('disconnected',()=>{o.bron=null;if(actief===o)actief=handen.find(q=>q.bron)||null});
+ h.addEventListener('selectstart',()=>{actief=o;if(paneel){const k=mik(o);if(k>=0)paneel.knoppen[k].f()}else vuurt=true});h.addEventListener('selectend',()=>{if(actief===o)vuurt=false});h.addEventListener('squeezestart',pauze);return o});
+function tril(k,ms){if(renderer.xr.isPresenting)try{actief?.bron?.gamepad?.hapticActuators?.[0]?.pulse(k,ms)}catch{}}
+function zetStraal(o){o.h.updateMatrixWorld();m4.extractRotation(o.h.matrixWorld);straal.ray.origin.setFromMatrixPosition(o.h.matrixWorld);straal.ray.direction.set(0,0,-1).applyMatrix4(m4)}
+function mik(o){zetStraal(o);const t=vrP.visible&&straal.intersectObject(vrP,false)[0];o.l.scale.z=t?t.distance:1.2;if(!t)return-1;const x=t.uv.x*1024,y=(1-t.uv.y)*1024;return x<50||x>974?-1:vlak.findIndex(v=>y>=v[0]&&y<=v[1])}
+async function naarVR(){try{const s=await navigator.xr.requestSession('immersive-vr',{requiredFeatures:['local-floor'],optionalFeatures:['hand-tracking']});await renderer.xr.setSession(s)}
+ catch{toon({titel:'VR kon niet starten',tekst:'Open dit spel op een eigen https-adres in de browser van de bril.',knoppen:[{t:'Terug',hoofd:1,f:menu}]})}}
+navigator.xr?.addEventListener?.('sessiongranted',()=>naarVR());
+renderer.xr.addEventListener('sessionstart',()=>{sbord.visible=true;$('bar').hidden=$('bericht').hidden=true;spel?toon(paneel):menu()});
+renderer.xr.addEventListener('sessionend',()=>{sbord.visible=vrP.visible=false;formaat();if(!spel)menu();else if(paneel)toon(paneel);else pauze()});
 
-function slot(e) { // vliegt in een pijlformatie die langzaam mee-deint
-  const c = DIALS[e.dial], k = e.i - (e.n - 1) / 2, s = e.dial % 2 ? -1 : 1, t = G.time;
-  return tmp2.set(c.x + k * 1.75 + Math.sin(t * 0.5 + e.dial * 2) * 1.6 * s, c.y - Math.abs(k) * 0.55 * (e.dial === 2 ? -1 : 1) + Math.sin(t * 0.9 + k * 0.5) * 0.4, c.z - Math.abs(k) * 1.3);
-}
-function addEnemy(kind, dial, i, n, path, delay) {
-  const k = KIND[kind], m = new THREE.Mesh(GEO[kind], hullMat(5));
-  world.add(m);
-  const e = { kind, m, p: m.position, hp: k.hp, r: k.r, pts: k.pts, dial, i, n, a: i / n * Math.PI * 2, o: V(), st: 'in', u: 0, delay, dur: 4.2, flash: 0, fireT: rnd(2, 6), curve: null };
-  const s = path % 2 ? 1 : -1, end = slot(e).clone();
-  const P = [
-    [V(s * 34, 14, -42), V(s * 6, 9, -20), V(-s * 9, 1.5, -11), V(-s * 3, 0.5, -9)],
-    [V(s * 4, -16, -40), V(s * 10, 0, -22), V(s * 4, 5, -10), V(-s * 6, 4, -11)],
-    [V(0, 24, -60), V(s * 5, 6, -28), V(0, 0.5, -13), V(-s * 5, 3, -10), V(0, 6, -12)]
-  ][(path >> 1) % 3];
-  e.curve = new THREE.CatmullRomCurve3([...P, end]); e.p.copy(P[0]); m.visible = false;
-  enemies.push(e);
-}
-function startWave() {
-  G.wave++; const w = G.wave; warpT = 1.6; noise(0.6, 700, 0.35); tone(60, 240, 0.9, 'sawtooth', 0.1);
-  if (w % 4 === 0) { makeBoss(w); say('Slagschip op komst', 3); for (let i = 0; i < 3; i++) tone(233, 156, 0.6, 'sawtooth', 0.14, i * 0.75); return; }
-  say('Aanval ' + w, 2);
-  const groups = Math.min(3, 1 + Math.ceil(w / 2)), per = Math.min(8, 5 + (w >> 1));
-  for (let g = 0; g < groups; g++) for (let i = 0; i < per; i++) {
-    const kind = w > 1 && i % 4 === 1 ? 'moker' : (w > 2 && i % 3 === 2 ? 'angel' : 'haak');
-    addEnemy(kind, g, i, per, g + w, g * 3.2 + i * 0.32);
-  }
-}
-function clearEnemy(e) { world.remove(e.m); e.m.material.dispose(); }
+/* ---------- Spelstap ---------- */
+function speel(dt){const s=spel;s.tik+=dt;
+ if(s.klaar&&(s.eind-=dt)<=0)return einde();
+ if(renderer.xr.isPresenting&&actief?.bron){zetStraal(actief);const o=straal.ray.origin,d=straal.ray.direction;if(d.z<-.1)s.doel=klem(o.x+d.x*(-1.6-o.z)/d.z,-UMAX,UMAX);actief.l.scale.z=1.2}
+ const r=(toets.has('ArrowRight')||toets.has('d'))-(toets.has('ArrowLeft')||toets.has('a'));if(r)s.doel=klem(s.u+r*.32,-UMAX,UMAX);
+ const oud=s.u;s.u+=(s.doel-s.u)*Math.min(1,dt*14);const vx=(s.u-oud)/dt;schip.rotation.z+=(klem(-vx*.16,-.6,.6)-schip.rotation.z)*Math.min(1,dt*10);
+ s.veilig-=dt;s.drie-=dt;s.her-=dt;
+ if(!s.klaar&&(vuurt||toets.has(' '))&&s.her<=0&&s.kogels.length<70){s.her=.19;for(const d of s.drie>0?[-1.3,0,1.3]:[0])s.kogels.push({u:s.u,v:.35,du:d});toon1(880,420,.09,.045,'square')}
+ /* golven */
+ if(s.wacht>0){s.wacht-=dt;if(s.wacht<=0)vulGolf()}else if(!s.vijanden.length&&!s.klaar){s.score+=100;volgende()}
+ const tempo=1+Math.min(1.1,(s.golf-1)*.08),zwaai=Math.sin(s.tik*.8)*.22;
+ let binnen=false;for(const e of s.vijanden){
+  if(e.wacht>0){e.wacht-=dt;e.v=9;e.m.visible=false;if(e.staat==='in')binnen=true;if(e.wacht<=0){e.m.visible=true;if(e.staat==='val')e.v=7}else continue}
+  const su=e.su+zwaai,sv=e.sv+Math.sin(s.tik*1.7+e.fase)*.05;
+  if(e.staat==='in'){binnen=true;e.t=Math.min(1,e.t+dt*tempo/e.duur);const[a,b,c]=e.pad;e.u=bez(a[0],b[0],c[0],su,e.t);e.v=bez(a[1],b[1],c[1],sv,e.t);if(e.t>=1)e.staat='rij'}
+  else if(e.staat==='rij'){e.u=su;e.v=sv}
+  else if(e.staat==='duik'){e.t+=dt*tempo/2.7;const[a,b,c,d]=e.pad;e.u=bez(a[0],b[0],c[0],d[0],e.t);e.v=bez(a[1],b[1],c[1],d[1],e.t);if(e.t>e.schot&&e.v>1.4&&!s.klaar){e.schot+=s.golf>4?.16:.3;s.vuur.push({u:e.u,v:e.v,du:klem((s.u-e.u)*.35,-.6,.6)})}if(e.t>=1){e.staat='terug';e.v=7.2}}
+  else if(e.staat==='terug'){e.u=su;e.v+=(sv-e.v)*Math.min(1,dt*2.5);if(Math.abs(e.v-sv)<.06)e.staat='rij'}
+  else{e.v-=e.snel*dt;e.u+=e.du*dt;if(e.v<-.6){e.dood=true;e.m.removeFromParent()}}
+  plek(e.m.position,e.u,e.v);e.flits=(e.flits||0)-dt;e.m.material=e.flits>0?flits:verf;
+  if(e.soort==='tol'){e.m.rotation.y+=dt*9;e.m.rotation.z=Math.sin(s.tik*3+e.fase)*.22}else if(e.soort==='komeet'){e.m.rotation.x+=dt*2;e.m.rotation.y+=dt*1.4}else{e.m.rotation.z=Math.sin(s.tik*2.4+e.fase)*.18;e.m.rotation.y=Math.sin(s.tik*1.3+e.fase)*.35}
+  if(!e.dood&&!s.klaar&&s.veilig<=0&&Math.hypot(e.u-s.u,e.v)<.33){kapot(e);geraakt()}}
+ if(!binnen&&!s.storm&&!s.klaar&&(s.duik-=dt)<=0){const vrij=s.vijanden.filter(e=>e.staat==='rij'&&!e.dood),n=Math.min(vrij.length,1+(s.golf>1)+(s.golf>4)+(s.golf>8));s.duik=vrij.length<5?.7:Math.max(.6,2.2-s.golf*.16);
+  for(let i=0;i<n;i++){const e=vrij.splice(rnd(vrij.length)|0,1)[0],k=Math.random()<.5?-1:1;e.staat='duik';e.t=0;e.schot=.28;e.pad=[[e.u,e.v],[klem(e.u+k*1.4,-2,2),e.v+.7],[klem(s.u-k*1.3,-2,2),2.2],[klem(s.u+k*.3,-UMAX,UMAX),-.7]];toon1(640,260,.5,.04,'triangle')}}
+ /* vanaf golf 2 schiet het speelgoed ook vanuit de rij */
+ if(s.golf>1&&!s.storm&&!binnen&&!s.klaar&&Math.random()<dt*Math.min(1.6,s.golf*.22)){const r=s.vijanden.filter(e=>e.staat==='rij'&&!e.dood),e=r[rnd(r.length)|0];if(e)s.vuur.push({u:e.u,v:e.v,du:klem((s.u-e.u)*.3,-.6,.6)})}
+ /* schoten */
+ for(const k of s.kogels){k.v+=8.5*dt;k.u+=k.du*dt;if(k.v>7){k.dood=1;continue}for(const e of s.vijanden)if(!e.dood&&e.m.visible&&Math.abs(e.u-k.u)<.235&&Math.abs(e.v-k.v)<.26){k.dood=1;if(--e.l<=0)kapot(e);else{e.flits=.09;toon1(520,480,.06,.07,'triangle')}break}}
+ for(const k of s.vuur){k.v-=(2.2+Math.min(1.8,s.golf*.12))*dt;k.u+=k.du*dt;if(k.v<-.6)k.dood=1;else if(!s.klaar&&s.veilig<=0&&Math.abs(k.v)<.16&&Math.abs(k.u-s.u)<.19){k.dood=1;geraakt()}}
+ for(const o of s.sterren){o.v-=1.5*dt;plek(o.m.position,o.u,o.v);o.m.rotation.y+=dt*4;if(!s.klaar&&Math.hypot(o.u-s.u,o.v)<.42){o.dood=1;s.score+=200;geluid([659,880,1175],.07);if(s.schild||s.drie<=0&&Math.random()<.55){s.drie=12;meld('Drie schoten!')}else{s.schild=true;meld('Schild!')}}if(o.v<-.6)o.dood=1;if(o.dood)o.m.removeFromParent()}
+ for(const g of s.gruis){g.t-=dt;g.p.addScaledVector(g.d,dt)}
+ s.gruis=s.gruis.filter(g=>g.t>0);for(const n of['vijanden','kogels','vuur','sterren'])s[n]=s[n].filter(o=>!o.dood)}
+function teken(){const s=spel;const zet=(m,rij,f)=>{m.count=Math.min(rij.length,m.instanceMatrix.count);for(let i=0;i<m.count;i++){f(rij[i],i);hulp.updateMatrix();m.setMatrixAt(i,hulp.matrix)}m.instanceMatrix.needsUpdate=true};hulp.rotation.set(0,0,0);
+ const lig=k=>{plek(hulp.position,k.u,k.v);hulp.scale.setScalar(1)};zet(mKogel,s?.kogels||[],lig);zet(mVuur,s?.vuur||[],lig);
+ zet(mGruis,s?.gruis||[],(g,i)=>{hulp.position.copy(g.p);hulp.scale.setScalar(Math.min(1,g.t*2.5));mGruis.setColorAt(i,g.k)});if(mGruis.instanceColor)mGruis.instanceColor.needsUpdate=true;
+ plek(schip.position,s?s.u:0,0);if(!s)schip.rotation.z=0;schild.visible=!!s?.schild;if(s)schip.visible=!s.klaar&&!(s.veilig>0&&(s.tik*8|0)%2&&!RUST)}
 
-// ---------- Eindbaas: slagschip met acht geschutskoepels rond een afgeschermde reactor ----------
-const TURRETS = [[-5.4, 0.75], [-3.7, 1.15], [3.7, 1.15], [5.4, 0.75], [-4.6, -0.95], [-2.4, -1.35], [2.4, -1.35], [4.6, -0.95]];
-const bossGeo = merge([
-  [hull(9, 2.6, 7.2, 1.5, 5), COL.gun, at(0, 0, -2)], [hull(5, 3.6, 3.4, 2.3, 3.6), COL.grey, at(0, 0.1, -1.2)],
-  ...[-1, 1].flatMap(k => [
-    [hull(3.4, 1.7, 2.4, 0.9, 5.4), COL.grey, at(k * 5.1, 0, -1.6, 0, 0, k * 0.1)], [hull(0.5, 2.8, 0.3, 1.7, 4.6), COL.gun, at(k * 6.9, 0, -1.6, 0, 0, k * 0.16)],
-    [box(0.12, 1.5, 2.2), COL.rust, at(k * 7.12, 0, -1.4, 0, 0, k * 0.16)], [hull(1.2, 0.3, 0.8, 0.2, 3.4), COL.rust, at(k * 2.9, 1.1, -1.2)],
-    [box(0.9, 0.6, 1.4), COL.black, at(k * 1.9, -1.5, -0.6)], [cyl(0.14, 0.2, 2.4), COL.black, at(k * 1.9, -1.5, 0.8)],
-    ...[0, 1, 2, 3, 4].map(i => [box(0.16, 0.05, 0.04), COL.hot, at(k * (2.3 + i * 0.32), 0.42 - i * 0.02, 0.62), 1])]),
-  [hull(1.5, 1.5, 1.0, 0.7, 1.8), COL.gun, at(0.9, 2.3, -2)], [box(0.8, 0.08, 0.05), COL.hot, at(0.9, 2.42, -1.08), 1], [box(0.06, 1.5, 0.06), COL.grey, at(1.3, 3.5, -2.4)], [box(0.05, 1, 0.05), COL.grey, at(0.6, 3.3, -2.2)],
-  [new THREE.TorusGeometry(1.15, 0.22, 6, 12), COL.black, at(0, 0, 0.7)], [new THREE.TorusGeometry(1.5, 0.1, 4, 12), COL.rust, at(0, 0, 0.62)]]);
-const turretGeo = merge([[new THREE.CylinderGeometry(0.36, 0.5, 0.34, 8), COL.grey], [hull(0.5, 0.3, 0.36, 0.16, 0.6), COL.gun, at(0, 0.22, 0.08)], [cyl(0.05, 0.06, 0.9, 6), COL.black, at(-0.13, 0.22, 0.6)], [cyl(0.05, 0.06, 0.9, 6), COL.black, at(0.13, 0.22, 0.6)], [box(0.16, 0.06, 0.04), COL.fire, at(0, 0.32, 0.36), 1]]);
-function makeBoss(w) {
-  const g = new THREE.Group(), lvl = w / 4, face = new THREE.Mesh(bossGeo, hullMat(1.8));
-  const core = new THREE.Mesh(sph(0.95), new THREE.MeshBasicMaterial({ color: COL.black })); core.position.z = 0.55;
-  g.add(face, core); world.add(g); g.position.set(0, 6, -140); const nodes = [];
-  TURRETS.forEach(([x, y]) => { const m = new THREE.Mesh(turretGeo, hullMat(5)); m.position.set(x, y, 0.75); if (y < 0) m.rotation.z = PI; g.add(m); nodes.push({ m, hp: 4 + lvl * 2, flash: 0 }); });
-  boss = { g, core, face, nodes, hp: 30 + 15 * lvl, max: 30 + 15 * lvl, lvl, t: 0, ringT: 3, aimT: 2, flash: 0, smoke: 0 };
+/* ---------- Lus ---------- */
+function formaat(){if(renderer.xr.isPresenting)return;renderer.setSize(innerWidth,innerHeight,false);const a=innerWidth/innerHeight;camera.aspect=a;camera.updateProjectionMatrix();
+ /* ga net zo ver naar achteren tot het hele speelveld in beeld past */
+ const mid=new T.Vector3(0,1.25,-3.9),ri=a<.8?new T.Vector3(0,1.5,1):new T.Vector3(0,.62,1);ri.normalize();const hoek=[[-2,-.35],[2,-.35],[-2,6.1],[2,6.1]];
+ for(let d=3;d<16;d+=.1){camera.position.copy(mid).addScaledVector(ri,d);camera.lookAt(mid);camera.updateMatrixWorld();if(hoek.every(([u,v])=>{plek(v3,u,v).project(camera);return Math.abs(v3.x)<.98&&v3.y>-.95&&v3.y<.8&&v3.z<1}))break}}
+addEventListener('resize',formaat);
+let vorige=0;
+function stap(t){const dt=klem((t-vorige)/1000,.001,.05);vorige=t;if(spel&&!paneel)speel(dt);
+ if(meldT>0&&!paneel&&(meldT-=dt)<=0){$('bericht').hidden=true;stand()}
+ vlam.scale.y=1+Math.sin(t*.04)*.25;
+ if(renderer.xr.isPresenting){if(plaatsOver&&!--plaatsOver)plaatsPaneel();if(paneel){let k=-1;for(const o of handen)if(o.bron){const q=mik(o);if(q>=0)k=q}if(k!==opKnop){opKnop=k;tekenVR()}}}
+ teken();renderer.render(scene,camera)}
+window.storm={spel:()=>spel,speel,start,volgende,vulGolf,paneel:()=>paneel,vuur:b=>vuurt=b,pC,renderer,teken:()=>{teken();renderer.render(scene,camera)}};
+(async()=>{try{await Promise.race([Promise.all([document.fonts.load('800 40px Grandstander'),document.fonts.load('700 20px Nunito')]),new Promise(r=>setTimeout(r,2500))])}catch{}
+ try{vrKan=!!(await navigator.xr?.isSessionSupported('immersive-vr'))}catch{}
+ formaat();if(!renderer.xr.isPresenting)menu();renderer.setAnimationLoop(stap)})();
 }
-function bossStep(dt) {
-  const b = boss; b.t += dt;
-  b.g.position.set(Math.sin(b.t * 0.4) * 3.5, 4 + Math.sin(b.t * 0.7) * 0.8, THREE.MathUtils.lerp(-140, -17, 1 - Math.pow(1 - clamp(b.t / 3.5, 0, 1), 4)));
-  const live = b.nodes.filter(n => n.hp > 0), open = live.length === 0;
-  for (const n of b.nodes) { n.m.visible = n.hp > 0; n.flash -= dt; n.m.material.emissive.set(n.flash > 0 ? 0xaa8866 : 0); }
-  b.flash -= dt; b.smoke -= dt; b.core.material.color.set(b.flash > 0 ? 0xffffff : open ? COL.fire : 0x31120a); b.core.scale.setScalar(open ? 1.1 + 0.08 * Math.sin(b.t * 11) : 0.95);
-  if (b.smoke < 0) { b.smoke = 0.35; const d = b.nodes.filter(n => n.hp <= 0); if (d.length) { const n = d[Math.random() * d.length | 0]; blasts.add({ p: n.m.position.clone().add(b.g.position), v: V(0, 0.8, 0), life: 0.6, max: 0.6, s: 0.4, c: COL.fire }); } }
-  if (b.t < 3.5) return;
-  b.ringT -= dt; b.aimT -= dt; const c = tmpV.copy(b.g.position); c.z += 1.5;
-  if (b.ringT < 0) { b.ringT = open ? 1.9 : 3; const n = 10 + b.lvl * 2; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + b.t; enemyShot(c, V(shipPos.x + Math.cos(a) * 1.1, shipPos.y + Math.sin(a) * 1.1, shipPos.z), 5); } tone(180, 60, 0.4, 'sawtooth', 0.16); }
-  if (b.aimT < 0) { b.aimT = open ? 0.8 : 1.5; enemyShot(live.length ? live[Math.random() * live.length | 0].m.position.clone().add(b.g.position) : c, shipPos, 7); }
-}
-const tmpV = V();
-function enemyShot(from, to, sp) { bullets.add({ p: from.clone(), v: to.clone().sub(from).normalize().multiplyScalar(sp + G.wave * 0.12), c: COL.fire, r: 0.075 }); tone(420, 90, 0.16, 'sawtooth', 0.045); }
-
-function award(pts, p) {
-  G.combo++; G.comboT = 2.2; G.score += Math.round(pts * (1 + Math.min(G.combo, 20) * 0.1)); G.slow = Math.min(1, G.slow + 0.05);
-}
-function killEnemy(e, i) {
-  burst(e.p, 14, [COL.hot, COL.fire, COL.grey, COL.gun], 0.14, 7); explode(e.p, e.kind === 'moker' ? 1.3 : 0.95); boom(e.kind === 'moker' ? 0.8 : 0.5);
-  award(e.st === 'dive' ? e.pts * 2 : e.pts); clearEnemy(e); enemies.splice(i, 1);
-  if (Math.random() < 0.09) gifts.add({ p: e.p.clone(), v: V(), kind: ['drie', 'bel', 'tijd'][Math.random() * 3 | 0], t: 0, c: 0xffffff });
-}
-function hurt() {
-  if (G.inv > 0 || G.mode !== 'play') return;
-  inp.rumble(1, 250); G.inv = 2; G.combo = 0; bullets.a.forEach(b => { if (b.p.z > -6) b.dead = true; });
-  if (G.bubble) { G.bubble = false; tone(700, 200, 0.4, 'sine', 0.4); say('Schild weg', 1); return; }
-  G.lives--; burst(shipPos, 30, [COL.hull, COL.fire, COL.hot], 0.03, 2); explode(shipPos, 0.12); boom(1);
-  if (G.lives <= 0) {
-    G.mode = 'over'; G.overT = 1.2; G.isBest = G.score > best;
-    if (G.isBest) { best = G.score; try { localStorage.setItem('radertij-best', best); } catch (e) {} }
-    [82, 78, 65, 41].forEach((f, i) => tone(f, f * 0.98, 1.1, 'sawtooth', 0.2, 0.45 * i));
-    showMenu();
-  }
-}
-function reset() {
-  enemies.forEach(clearEnemy); enemies = []; if (boss) world.remove(boss.g); boss = null;
-  shots.a = []; bullets.a = []; gifts.a = []; blasts.a = []; rings.a = [];
-  Object.assign(G, { mode: 'play', paused: false, score: 0, wave: 0, lives: 3, combo: 0, comboT: 0, slow: 1, triple: 0, bubble: false, inv: 2, waitT: 1.2, slowOn: false });
-  $('menu').hidden = true; $('hud').hidden = false;
-}
-
-// ---------- Simulatie ----------
-const near = (a, b, p, r) => { // afstand van p tot lijnstuk a-b
-  tmp.copy(b).sub(a); const l = tmp.lengthSq(), t = l ? clamp(tmp2.copy(p).sub(a).dot(tmp) / l, 0, 1) : 0;
-  return tmp.multiplyScalar(t).add(a).distanceToSquared(p) < r * r;
-};
-function step(real) {
-  const playing = G.mode === 'play';
-  G.slowOn = playing && inp.slow && G.slow > (G.slowOn ? 0 : 0.15);
-  if (G.slowOn) G.slow = Math.max(0, G.slow - real / 3.5);
-  const dt = real * (G.slowOn ? 0.3 : 1);
-  G.time += dt; G.inv -= real; G.cool -= real; G.noteT -= real; G.triple -= real; G.overT -= real; G.comboT -= real; if (G.comboT < 0) G.combo = 0;
-  if (playing) music(dt);
-  globe.material.uniforms.r.value = G.time * 0.004; warpStep(real); drift.forEach(d => { d.rotation.z += d.userData.w * dt; });
-
-  // Schieten
-  if (playing && inp.fire && G.cool < 0) {
-    G.cool = 0.14; const side = V(0, 1, 0).cross(aim).normalize();
-    for (const k of G.triple > 0 ? [-1, 0, 1] : [0]) shots.add({ p: shipPos.clone().addScaledVector(aim, 0.3), v: aim.clone().addScaledVector(side, k * 0.055).normalize().multiplyScalar(42), life: 1.4, c: k ? COL.ochre : COL.bolt });
-    tone(780, 130, 0.13, 'sawtooth', 0.09); noise(0.05, 3000, 0.1); inp.rumble(0.2, 25);
-  }
-  for (const s of shots.a) {
-    s.o = s.p.clone(); s.p.addScaledVector(s.v, real); s.life -= real; if (s.life < 0) { s.dead = true; continue; }
-    for (let i = enemies.length - 1; i >= 0; i--) {
-      const e = enemies[i]; if (!e.m.visible || !near(s.o, s.p, e.p, e.r)) continue;
-      s.dead = true; e.hp--; e.flash = 0.08; if (e.hp <= 0) killEnemy(e, i); else { burst(s.p, 4, [COL.hot], 0.06, 4); tone(1900, 500, 0.05, 'triangle', 0.12); } break;
-    }
-    if (s.dead || !boss) continue;
-    const live = boss.nodes.filter(n => n.hp > 0);
-    for (const n of live) if (near(s.o, s.p, dummy.position.copy(n.m.position).add(boss.g.position), 0.65)) { s.dead = true; n.hp--; n.flash = 0.08; tone(1900, 500, 0.05, 'triangle', 0.12); if (n.hp <= 0) { burst(dummy.position, 20, [COL.hot, COL.fire, COL.gun]); explode(dummy.position, 1); boom(0.7); award(200); } break; }
-    dummy.position.copy(boss.g.position); dummy.position.z += 0.8;
-    const core = near(s.o, s.p, dummy.position, 1.35), bz = dummy.position.z, armour = s.o.z >= bz && s.p.z < bz && Math.abs(s.p.x - dummy.position.x) < 7 && Math.abs(s.p.y - dummy.position.y) < 1.5;
-    if (!s.dead && (core || armour)) {
-      s.dead = true;
-      if (live.length || !core) { s.p.z = bz; burst(s.p, 3, [COL.hot], 0.06, 3); tone(240, 160, 0.05, 'triangle', 0.1); }
-      else { boss.hp--; boss.flash = 0.06; tone(500, 120, 0.09, 'sawtooth', 0.08); if (boss.hp <= 0) { for (let k = -3; k <= 3; k++) { const q = V(k * 2, rnd(-1, 1), 0.5).add(boss.g.position); burst(q, 30, [COL.hot, COL.fire, COL.gun, COL.grey], 0.35, 12); explode(q, rnd(1.6, 3.2)); } boom(1.4); [0.25, 0.5, 0.9].forEach(d => tone(90, 25, 0.9, 'sine', 0.6, d)); award(2500); G.lives = Math.min(5, G.lives + 1); world.remove(boss.g); boss = null; bullets.a.forEach(b => { b.dead = true; }); say('Slagschip vernietigd: extra leven', 3); G.waitT = 3.5; } }
-    }
-  }
-
-  // Vijanden
-  const diving = enemies.filter(e => e.st === 'dive').length;
-  for (const e of enemies) {
-    e.flash -= real; e.m.material.emissive.set(e.flash > 0 ? 0xaa8866 : 0);
-    if (e.delay > 0) { e.delay -= dt; continue; }
-    e.m.visible = true; e.o.copy(e.p);
-    if (e.st === 'in') {
-      e.u += dt / e.dur; const s = slot(e).clone(); e.curve.getPoint(Math.min(e.u, 1), e.p); e.p.lerp(s, smooth(e.u, 0.65, 1)); if (e.u >= 1) e.st = 'dial';
-    } else if (e.st === 'dial') {
-      e.p.copy(slot(e));
-      if (playing) { e.fireT -= dt; if (e.fireT < 0) { e.fireT = rnd(4, 9) / (1 + G.wave * 0.06); const roll = Math.random();
-        if (diving < 1 + G.wave / 3 && (e.kind === 'angel' || roll < 0.45)) { e.st = 'dive'; e.u = 0; e.dur = e.kind === 'angel' ? 1.9 : 2.9; const sx = Math.sign(e.p.x || 1); e.curve = new THREE.CatmullRomCurve3([e.p.clone(), V(e.p.x + sx * 3, e.p.y + 2.5, e.p.z + 2), V(-sx * 2.5, shipPos.y + 1.5, -8), shipPos.clone()]); tone(e.kind === 'angel' ? 520 : 300, 90, 1.1, 'sawtooth', 0.09); }
-        else if (e.kind !== 'angel') { enemyShot(e.p, shipPos, 6); if (e.kind === 'moker') { enemyShot(e.p, V(shipPos.x - 0.7, shipPos.y, shipPos.z), 6); enemyShot(e.p, V(shipPos.x + 0.7, shipPos.y, shipPos.z), 6); } } } }
-    } else {
-      e.u += dt / e.dur; e.curve.getPoint(Math.min(e.u, 1), e.p);
-      // Verdwijnt vlak voor het schip, zodat er nooit iets door je gezicht vliegt
-      if (e.u >= 1 || e.p.z > shipPos.z - 0.8) { if (Math.hypot(e.p.x - shipPos.x, e.p.y - shipPos.y) < 0.75) hurt(); burst(e.p, 8, [COL.hot], 0.03, 2); e.st = 'in'; e.u = 0; e.dur = 3; e.curve = new THREE.CatmullRomCurve3([V(rnd(-20, 20), 20, -60), V(rnd(-6, 6), 8, -30), slot(e).clone()]); e.p.copy(e.curve.points[0]); }
-    }
-    const sc = e.st === 'dive' ? THREE.MathUtils.lerp(1, 0.4, smooth(e.p.z, -9, -2)) : 1; e.m.scale.setScalar(sc); e.r = KIND[e.kind].r * Math.max(sc, 0.6);
-    // Neus in de vliegrichting; in formatie op jou gericht
-    if (dt > 0) { const f = tmpV.copy(e.p).sub(e.o), fly = e.st !== 'dial' && f.lengthSq() > 1e-6; dummy.position.copy(e.p); if (fly) f.normalize().multiplyScalar(6).add(e.p); else f.copy(shipPos);
-      dummy.up.set(0, 1, 0); dummy.rotation.set(0, 0, 0); dummy.lookAt(f); if (e.kind === 'angel') dummy.rotateZ(G.time * 2.5); else dummy.rotateZ(clamp((e.p.x - e.o.x) / dt * -0.07, -1, 1)); e.m.quaternion.slerp(dummy.quaternion, 1 - Math.exp(-dt * 7)); }
-  }
-  if (boss) bossStep(dt);
-
-  // Kogels, cadeaus, vonken
-  for (const b of bullets.a) {
-    b.p.addScaledVector(b.v, dt);
-    if (playing && b.p.distanceToSquared(shipPos) < 0.034 * shipScale * shipScale) { b.dead = true; hurt(); }
-    if (b.p.z > shipPos.z + 0.15 || b.p.z > -0.3) b.dead = true;
-  }
-  for (const g of gifts.a) {
-    g.t += dt; g.p.add(tmp.copy(shipPos).sub(g.p).normalize().multiplyScalar(dt * (3 + g.t * 3)));
-    g.c = { drie: COL.ochre, bel: COL.eng, tijd: 0xe6e9ea }[g.kind];
-    if (g.p.distanceTo(shipPos) < 0.5) { g.dead = true; [523, 659, 880].forEach((f, i) => tone(f, f, 0.15, 'triangle', 0.25, i * 0.07)); inp.rumble(0.5, 80); if (g.kind === 'drie') { G.triple = 12; say('Drieloops'); } else if (g.kind === 'bel') { G.bubble = true; say('Schild'); } else { G.slow = 1; say('Tijd aangevuld'); } }
-  }
-  for (const s of sparks.a) { s.p.addScaledVector(s.v, dt); s.v.multiplyScalar(1 - 1.6 * dt); s.life -= dt; if (s.life < 0) s.dead = true; }
-
-  for (const p of [blasts, rings]) for (const s of p.a) { s.p.addScaledVector(s.v, dt); s.life -= dt; if (s.life < 0) s.dead = true; }
-
-  if (playing && !enemies.length && !boss) { G.waitT -= real; if (G.waitT < 0) { startWave(); G.waitT = 1.6; } }
-}
-let shipScale = 1;
-function drawPools() {
-  shots.draw((o, d) => { d.lookAt(tmp.copy(o.p).add(o.v)); });
-  bullets.draw((o, d) => { d.lookAt(tmp.copy(o.p).add(o.v)); d.scale.setScalar(o.r * (1 + 0.2 * Math.sin(G.time * 14)) * (o.p.z < -8 ? 1.7 : 1.7 + (o.p.z + 8) * -0.08)); d.scale.z *= 2.6; });
-  blasts.draw((o, d) => { const k = o.life / o.max; o.k = k * k; d.scale.setScalar(o.s * (1.25 - k * 0.75)); });
-  rings.draw((o, d) => { const k = o.life / o.max; o.k = k * 0.6; d.rotation.set(1.2 + o.a, o.a, 0); d.scale.setScalar(o.s * (1 - k * k)); });
-  gifts.draw((o, d) => { d.rotation.set(o.t, o.t * 2, 0); d.scale.setScalar(clamp(o.p.distanceTo(shipPos) / 8, 0.15, 1)); });
-  sparks.draw((o, d) => { d.rotation.set(o.life * 9, o.life * 7, 0); d.scale.setScalar(o.s * Math.min(1, o.life * 2)); });
-}
-
-// ---------- Besturing ----------
-const ctrls = [0, 1].map(i => {
-  const c = renderer.xr.getController(i); scene.add(c); c.userData = { fire: false, slow: false };
-  c.addEventListener('connected', e => { c.userData.src = e.data; });
-  c.addEventListener('disconnected', () => { c.userData = { fire: false, slow: false }; });
-  c.addEventListener('selectstart', () => { audioOn(); active = c; c.userData.fire = true; if (G.mode !== 'play' && G.overT < 0) { recenter(); reset(); } });
-  c.addEventListener('selectend', () => { c.userData.fire = false; });
-  c.addEventListener('squeezestart', () => { c.userData.slow = true; });
-  c.addEventListener('squeezeend', () => { c.userData.slow = false; });
-  return c;
-});
-let active = ctrls[0], needCenter = false;
-function recenter() { // zet het speelveld recht voor de speler, op ooghoogte
-  const cam = renderer.xr.getCamera(), p = V().setFromMatrixPosition(cam.matrixWorld), f = V(0, 0, -1).transformDirection(cam.matrixWorld);
-  world.position.set(p.x, p.y - 1.6, p.z); world.rotation.y = Math.atan2(-f.x, -f.z); world.updateMatrixWorld();
-}
-const keys = {}, touches = new Set(); let mouse = false;
-const cv = $('c');
-const place = e => { inp.x = e.clientX / innerWidth * 2 - 1; inp.y = 1 - e.clientY / innerHeight * 2; };
-cv.addEventListener('pointerdown', e => { audioOn(); touches.add(e.pointerId); if (touches.size === 1) place(e); mouse = true; if (G.paused) G.paused = false; });
-addEventListener('pointermove', e => { if (e.isPrimary) place(e); });
-for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { touches.delete(e.pointerId); mouse = touches.size > 0; });
-addEventListener('keydown', e => { keys[e.code] = true; if (G.mode === 'play' && e.code === 'Space') e.preventDefault(); if ((e.code === 'KeyP' || e.code === 'Escape') && G.mode === 'play' && !e.repeat) G.paused = !G.paused; });
-addEventListener('keyup', e => { keys[e.code] = false; });
-document.addEventListener('visibilitychange', () => { if (document.hidden && !renderer.xr.isPresenting) G.paused = true; });
-
-const ray = V(), target = V();
-function control(real) {
-  const xr = renderer.xr.isPresenting;
-  if (xr) {
-    const c = active, u = c.userData; inp.fire = u.fire; inp.slow = ctrls.some(k => k.userData.slow);
-    inp.rumble = (s, ms) => { const a = u.src?.gamepad?.hapticActuators?.[0]; if (a?.pulse) a.pulse(s, ms).catch?.(() => {}); };
-    const inv = world.matrixWorld.clone().invert();
-    aim.set(0, 0, -1).transformDirection(c.matrixWorld).transformDirection(inv);
-    shipPos.setFromMatrixPosition(c.matrixWorld).applyMatrix4(inv).addScaledVector(aim, 0.22);
-    ship.quaternion.setFromRotationMatrix(tmpM.multiplyMatrices(inv, c.matrixWorld)); shipScale = 0.75; ship.scale.setScalar(0.3);
-    target.copy(shipPos).addScaledVector(aim, 14);
-  } else {
-    inp.fire = mouse; inp.slow = !!keys.Space || touches.size > 1; inp.rumble = () => {};
-    const t = Math.tan(camera.fov * Math.PI / 360);
-    ray.set(inp.x * t * camera.aspect, inp.y * t, -1); target.copy(ray).multiplyScalar(16); target.y += 1.6;
-    tmp.set(ray.x * 1.7, 1.6 + ray.y * 1.7 - 0.42, -2.2); const old = shipPos.x; shipPos.lerp(tmp, 1 - Math.exp(-real * 16));
-    aim.copy(target).sub(shipPos).normalize(); ship.lookAt(tmp.copy(shipPos).sub(aim)); ship.rotateZ(clamp((old - shipPos.x) * 6, -0.7, 0.7)); shipScale = 1.1; ship.scale.setScalar(0.5);
-  }
-  ship.position.copy(shipPos); reticle.position.copy(target); reticle.lookAt(world.localToWorld(tmp.set(0, 1.6, 0)));
-  ship.visible = G.mode === 'play' ? (G.inv < 0 || Math.sin(G.inv * 30) > -0.3) : xr; reticle.visible = G.mode === 'play';
-  shield.visible = G.bubble; flame.scale.z = 1 + 0.4 * Math.sin(G.time * 40);
-}
-const tmpM = new THREE.Matrix4();
-
-// ---------- Tekst op scherm en in de bril ----------
-function hud() {
-  const xr = renderer.xr.isPresenting, nf = n => n.toLocaleString('nl-NL'), slow = Math.round(G.slow * 100) + '%';
-  if (!xr) { $('h1').textContent = nf(G.score) + (G.combo > 2 ? '  ×' + (1 + Math.min(G.combo, 20) * 0.1).toFixed(1).replace('.', ',') : ''); $('h2').textContent = 'Aanval ' + G.wave; $('h3').textContent = 'Levens ' + G.lives + '   Tijd ' + slow; }
-  vrHud.visible = xr && G.mode === 'play';
-  if (vrHud.visible) vrHud.write([[`${nf(G.score)}   Aanval ${G.wave}`, 72], [`Levens ${G.lives}   Tijd ${slow}`, 56, '#9fe3f5']]);
-  let l = null;
-  if (G.paused) l = [['Pauze', 130], [xr ? 'Zet de bril weer op' : 'Klik om verder te spelen', 50]];
-  else if (G.mode === 'play' && G.noteT > 0) l = [[G.note, G.note.length > 14 ? 70 : 120]];
-  else if (xr && G.mode === 'menu') l = [['Grensvuur', 170], ['Je hand is het schip', 54], ['Trekker: schieten', 54, '#9fe3f5'], ['Middelvinger: tijd vertragen', 54, '#9fe3f5'], ['Druk op de trekker om te starten', 54, '#ff8a55']];
-  else if (xr && G.mode === 'over') l = [['Neergehaald', 140], [nf(G.score) + ' punten', 80], [G.isBest ? 'Nieuw record!' : 'Record ' + nf(best), 54, '#9fe3f5'], ['Trekker: opnieuw', 54, '#ff8a55']];
-  msg.visible = !!l; if (l) msg.write(l);
-}
-function showMenu() {
-  if (G.mode === 'over') { $('title').textContent = 'Neergehaald'; $('lead').textContent = `${G.score.toLocaleString('nl-NL')} punten, tot aanval ${G.wave}. ${G.isBest ? 'Nieuw record!' : 'Record: ' + best.toLocaleString('nl-NL') + '.'}`; $('play').textContent = 'Opnieuw'; }
-  $('menu').hidden = false; $('hud').hidden = true;
-}
-$('play').onclick = () => { audioOn(); reset(); };
-
-// ---------- VR starten ----------
-const vrBtn = $('vr'), note = $('vrnote');
-(async () => {
-  const pol = document.permissionsPolicy || document.featurePolicy;
-  if (!navigator.xr) { note.textContent = 'VR start alleen in de browser van een VR-bril. Hier kun je gewoon op het scherm spelen.'; return; }
-  if (pol && !pol.allowsFeature('xr-spatial-tracking')) { note.textContent = 'Deze pagina staat in een venster dat VR blokkeert. Open het spelbestand op een eigen webadres om VR te starten.'; return; }
-  let ok = false; try { ok = await navigator.xr.isSessionSupported('immersive-vr'); } catch (e) {}
-  vrBtn.disabled = !ok; note.textContent = ok ? 'VR is klaar. Zorg voor een armlengte vrije ruimte; zitten mag ook.' : 'Geen VR-bril gevonden. Hier kun je op het scherm spelen.';
-})();
-vrBtn.onclick = async () => {
-  audioOn();
-  try {
-    const s = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'bounded-floor'] });
-    s.addEventListener('visibilitychange', () => { G.paused = s.visibilityState !== 'visible' && G.mode === 'play'; });
-    s.addEventListener('end', () => { world.position.set(0, 0, 0); world.rotation.y = 0; camera.position.set(0, 1.6, 0); camera.quaternion.identity(); size(); if (G.mode === 'play') G.paused = true; else showMenu(); });
-    renderer.xr.setFoveation(0.6); await renderer.xr.setSession(s); needCenter = 5; G.mode = 'menu'; $('menu').hidden = true;
-  } catch (e) { note.textContent = 'VR starten lukte niet: ' + e.message; }
-};
-
-// ---------- Lus ----------
-function size() { if (renderer.xr.isPresenting) return; renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 1 ? 85 : 70; camera.updateProjectionMatrix(); }
-addEventListener('resize', size); size();
-function tick(real) {
-  if (renderer.xr.isPresenting && needCenter) { needCenter--; if (!needCenter) recenter(); }
-  control(real); if (!G.paused) step(real); drawPools(); hud(); renderer.render(scene, camera);
-}
-// Vijandelijk eskader achter het menu
-for (let i = 0; i < 8; i++) addEnemy(['haak', 'moker', 'angel', 'haak'][i % 4], i % 2, i >> 1, 4, 2, i * 0.2);
-let last = 0;
-renderer.setAnimationLoop(t => { const d = Math.min(0.05, (t - last) / 1000); last = t; tick(d); });
-document.fonts?.ready.then(() => { msg.write([]); });
-window.grensvuur = { G, inp, tick, reset, renderer, get enemies() { return enemies; }, get boss() { return boss; }, bullets, shots };
-</script>
-</body>
-</html>
+</script></body></html>

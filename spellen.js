@@ -6,7 +6,7 @@
 
    link  = map van het spel, of een volledig webadres (https://...)
    kleur = kleur van de deur
-   thema = aankleding rond de deur: 'keuken', 'ruimte' of 'gewoon'              */
+   thema = aankleding rond de deur: 'keuken', 'ruimte', 'blokken' of 'gewoon'            */
 
 const SPELLEN = [
   {
@@ -25,7 +25,15 @@ const SPELLEN = [
     kleur: '#6a4bb0',
     thema: 'ruimte'
   },
+  {
+    titel: 'Blokkenbak',
+    tekst: 'Stapel vallende houten blokken in 3D en maak lagen vol om ze te laten verdwijnen.',
+    info: 'Puzzelspel, kleine en grote bak',
+    link: 'spellen/blokkenbak/index.html',
+    kleur: '#1f7681',
+    thema: 'blokken'
+  },
 ];
 
 /* Zoveel deuren staan er minstens. Lege plekken worden "Binnenkort". */
-const MINSTENS = 3;
+const MINSTENS = 4;
