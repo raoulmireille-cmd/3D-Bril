@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Keukencontrole HACCP-spel</title>
+<meta name="claude:search" content="Een 3D-spel in een restaurantkeuken over HACCP en voedselveiligheid. De speler kijkt rond, wijst onveilige situaties aan zoals een te warme koelkast of rauw vlees boven een toetje, en kiest de juiste oplossing. Te spelen op telefoon, computer en in een VR-bril. Educatieve zoekspel-game, quiz.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap">
+<style>
+/* Kleuren van een keuken: tomaat, petrol, wit. Eén vast palet, het is een 3D-scène. */
+:root{color-scheme:light;--petrol:#0f4247;--rood:#d8351f;--ink:#10272a;--wit:#fff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--petrol);color:var(--ink);font:17px/1.45 Barlow,Arial,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#bar{position:fixed;inset:12px 12px auto;display:flex;gap:18px;justify-content:center;color:#fff;font:700 24px/1 "Barlow Condensed",Arial,sans-serif;pointer-events:none}
+#bar span{background:var(--petrol);padding:10px 14px;border-radius:6px;white-space:nowrap}
+@media(max-width:600px){#bar{gap:8px;font-size:19px}#bar span{padding:9px 10px}}
+#naam{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--petrol);color:#fff;padding:8px 14px;border-radius:6px;pointer-events:none;white-space:nowrap}
+#punt{position:fixed;left:50%;top:50%;width:12px;height:12px;margin:-6px;border:3px solid #fff;outline:2px solid var(--petrol);border-radius:50%;pointer-events:none}
+#paneel{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(620px,100%);max-height:86%;overflow:auto;background:#fff;padding:22px 22px 24px;border-radius:12px 12px 0 0}
+@media(min-width:700px){#paneel{bottom:5vh;border-radius:12px}}
+h1{font:700 36px/1.05 "Barlow Condensed",Arial,sans-serif;margin:0 0 10px;text-wrap:balance}
+#paneel p{margin:0 0 14px;white-space:pre-line}
+#paneel ul{margin:0 0 16px;padding-left:20px}#paneel li{margin-bottom:6px}
+button{display:block;width:100%;min-height:50px;margin-top:10px;padding:10px 16px;border:2px solid var(--petrol);border-radius:8px;background:#fff;color:var(--ink);font:600 17px/1.3 Barlow,Arial,sans-serif;text-align:left;cursor:pointer}
+button:hover{background:#e3eeee}button.hoofd{background:var(--rood);border-color:var(--rood);color:#fff}button.hoofd:hover{background:#b52814}
+button:focus-visible{outline:4px solid #f4b400;outline-offset:2px}
+[hidden]{display:none!important}
+</style></head><body>
+<div id="bar" hidden><span id="tijd"></span><span id="gevonden"></span><span id="score"></span></div>
+<div id="punt" hidden></div><div id="naam" hidden></div>
+<section id="paneel" role="dialog" aria-live="polite"><h1>Keukencontrole</h1><p>De keuken wordt geladen.</p></section>
+<script src="../../three.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),T=THREE,AANTAL_FOUT=8,SPEELTIJD=240;
+
+/* ---------- Bouwstenen ---------- */
+const mats={},mat=c=>mats[c]??=new T.MeshLambertMaterial({color:c});
+const add=(g,geo,c,x,y,z)=>{const m=new T.Mesh(geo,mat(c));m.position.set(x,y,z);g.add(m);return m};
+const box=(g,w,h,d,c,x,y,z)=>add(g,new T.BoxGeometry(w,h,d),c,x,y,z);
+const cyl=(g,r1,r2,h,c,x,y,z,n=20)=>add(g,new T.CylinderGeometry(r1,r2,h,n),c,x,y,z);
+const bol=(g,r,c,x,y,z,sx=1,sy=1,sz=1)=>{const m=add(g,new T.SphereGeometry(r,16,10),c,x,y,z);m.scale.set(sx,sy,sz);return m};
+const doekTex=(w,h,teken)=>{const c=document.createElement('canvas');c.width=w;c.height=h;teken(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t};
+const bord=(g,regels,w,h,x,y,z,bg='#fff',fg='#10272a')=>{
+  const H=Math.round(512*h/w),t=doekTex(512,H,(c,W)=>{c.fillStyle=bg;c.fillRect(0,0,W,H);c.fillStyle=fg;c.textAlign='center';c.textBaseline='middle';
+    const rh=H/(regels.length+.25);let s=rh*.85;c.font=`700 ${s}px "Barlow Condensed",Arial`;const b=Math.max(...regels.map(r=>c.measureText(r).width));if(b>W*.92)c.font=`700 ${s*W*.92/b}px "Barlow Condensed",Arial`;regels.forEach((r,i)=>c.fillText(r,W/2,rh*(i+.65)))});
+  const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:t}));m.position.set(x,y,z);g.add(m);return m};
+const display=(g,t,x,y,z,w=.42)=>{box(g,w+.04,w*.45+.04,.03,'#20282a',x,y,z);bord(g,[t],w,w*.45,x,y,z+.017,'#0b1a12','#7dff9a')};
+const pan=(g,x,y,z,inhoud,r=.2,h=.22)=>{cyl(g,r,r*.96,h,'#aeb8ba',x,y+h/2,z,28);cyl(g,r*.93,r*.93,.01,inhoud,x,y+h+.001,z,28);for(const s of[-1,1])box(g,.09,.025,.05,'#59666a',x+s*(r+.03),y+h*.75,z)};
+const kip=(g,x,y,z,c)=>{bol(g,.09,c,x,y+.05,z,1.4,.6,1);cyl(g,.022,.03,.13,c,x+.15,y+.05,z).rotation.z=1.4;bol(g,.025,'#f3ead8',x+.225,y+.06,z)};
+const krop=(g,x,y,z)=>{bol(g,.09,'#4f9e2f',x,y+.07,z,1.1,.8,1);bol(g,.07,'#86c94a',x+.03,y+.1,z+.03,1,.8,1);bol(g,.06,'#69b53a',x-.05,y+.1,z+.02)};
+
+/* ---------- Inhoud: elke plek heeft een goede en een foute versie ----------
+   opties[0] is altijd het juiste antwoord, het spel schudt ze zelf. */
+const PLEK=[
+{id:'grill',naam:'Kip op de grill',wand:0,x:-1.35,hit:[.95,.75,.7,1.22,.35],
+ bouw(g,f){box(g,.8,.1,.55,'#2d3436',0,.96,.34);for(let i=-4;i<5;i++)box(g,.025,.02,.5,'#6d797c',i*.085,1.02,.34);kip(g,-.2,1.03,.42,f?'#eeb49a':'#b8691f');kip(g,.12,1.03,.3,f?'#eeb49a':'#b8691f');bord(g,['Klaar voor uitgifte','Kern: '+(f?'58':'78')+' °C'],.9,.32,0,1.5,.03)},
+ fout:'De kip gaat naar de gast, maar de kern is pas 58 °C.',goed:'De kern is 78 °C. Dat is boven de 75 °C.',
+ opties:['Doorgaren tot de kern boven 75 °C is','Snel serveren zolang de kip warm is','Vijf minuten laten rusten en dan serveren'],regel:'Verhit rauwe producten tot boven 75 °C in de kern.'},
+{id:'soep',naam:'Soep warmhouden',wand:0,x:0,hit:[.8,.75,.7,1.22,.35],
+ bouw(g,f){box(g,.62,.1,.5,'#7f8c8f',0,.95,.34);pan(g,0,1,.34,'#d9661f',.22,.2);cyl(g,.012,.012,.36,'#59666a',.12,1.3,.34).rotation.z=-.4;display(g,(f?'48':'68')+' °C',0,1.5,.03)},
+ fout:'De soep staat warm te houden op 48 °C.',goed:'De soep is 68 °C. Warm eten blijft boven 60 °C.',
+ opties:['Opnieuw verhitten boven 75 °C en warmhouden boven 60 °C','Een deksel erop doen en zo laten staan','Er koud water bij doen'],regel:'Houd warm eten boven 60 °C.'},
+{id:'terug',naam:'Saus terugkoelen',wand:0,x:1.35,hit:[.85,.75,.7,1.22,.35],
+ bouw(g,f){pan(g,0,.91,.34,'#8c2a18',.24,.24);bord(g,f?['Gekookt: 10.00 uur','Nu 16.30 uur: 24 °C']:['Gekookt: 10.00 uur','Nu 14.00 uur: 6 °C'],.95,.34,0,1.5,.03)},
+ fout:'Na 6,5 uur is de saus nog steeds 24 °C.',goed:'De saus is binnen 5 uur onder 7 °C gekomen.',
+ opties:['Weggooien en volgende keer sneller terugkoelen','Alsnog in de koelkast zetten en morgen gebruiken','Proeven of de saus nog goed smaakt'],regel:'Koel bereid eten binnen 5 uur terug tot 7 °C of lager.'},
+{id:'koel',naam:'Temperatuur koelkast',wand:1,x:-1.4,hit:[1,.36,.75,2.12,.37],
+ bouw(g,f){display(g,(f?'11':'4')+' °C',0,2.12,.72,.5)},
+ fout:'De koelkast staat op 11 °C.',goed:'De koelkast staat op 4 °C. Dat is onder de 7 °C.',
+ opties:['Melden, eten controleren en verplaatsen naar een koeling van max. 7 °C','De deur een tijdje open laten staan','Niets doen, 11 °C is koud genoeg'],regel:'Bewaar bederfelijk eten op maximaal 7 °C.'},
+{id:'schap',naam:'Indeling koelkast',wand:1,x:-1.4,hit:[1,1.7,.75,1.02,.37],
+ bouw(g,f){const hoog=1.42,laag=.42,vlees=f?hoog:laag,toet=f?laag:hoog;
+  box(g,.7,.03,.36,'#eef2f2',0,vlees,.4);for(const x of[-.2,.02,.22])bol(g,.09,'#b3202a',x,vlees+.06,.4,1.1,.5,1);
+  if(f)for(const y of[1.3,1.1,.85])bol(g,.018,'#b3202a',.08,y,.62,1,1.6,1);
+  for(const x of[-.24,0,.24]){cyl(g,.07,.05,.13,'#fff4d6',x,toet+.07,.45);bol(g,.025,'#d8351f',x,toet+.15,.45)}
+  bord(g,['Rauw vlees'],.34,.09,0,vlees-.06,.64,'#b3202a','#fff');bord(g,['Toetjes'],.34,.09,0,toet-.06,.64,'#f4b400')
+  for(const x of[-.25,0,.25])cyl(g,.055,.055,.2,'#e9eef0',x,1.03,.4)},
+ fout:'Rauw vlees ligt boven de open toetjes en lekt.',goed:'Rauw vlees ligt onderin. Het kan nergens op lekken.',
+ opties:['Toetjes weggooien, schoonmaken en rauw vlees afgedekt onderin leggen','Alleen het gemorste vocht wegvegen','De toetjes een plank hoger zetten en serveren'],regel:'Zet rauw onder en bereid eten boven, altijd afgedekt.'},
+{id:'vries',naam:'Vriezer',wand:1,x:-.2,hit:[1,2.1,.75,1.08,.37],
+ bouw(g,f){display(g,(f?'−9':'−20')+' °C',0,1.6,.72,.5);if(f)for(let i=0;i<4;i++)bol(g,.05,'#8fc6dd',-.25+i*.16,.012,.86,1.5,.1,1)},
+ fout:'De vriezer staat op −9 °C en er ligt water op de vloer.',goed:'De vriezer staat op −20 °C. Dat is −18 °C of kouder.',
+ opties:['Storing melden en controleren of producten zijn ontdooid','Ontdooide producten gewoon opnieuw invriezen','Alleen het water opdweilen'],regel:'Bewaar diepvries op −18 °C of kouder.'},
+{id:'doos',naam:'Voorraad aardappels',wand:1,x:1.35,hit:[1.15,1.9,.95,.97,.47],
+ bouw(g,f){const y=f?0:.5,z=f?.62:.28;box(g,.55,.3,.36,'#b98a52',0,y+.17,z);for(let i=0;i<7;i++)bol(g,.06,'#d9b36a',-.19+(i%4)*.125,y+.34,z-.08+(i>3)*.15,1.2,.85,1);bord(g,['Aardappels'],.4,.12,0,y+.17,z+.182,'#f2e2c4')},
+ fout:'De doos met aardappels staat op de vloer.',goed:'De aardappels staan op een plank, los van de vloer.',
+ opties:['De doos op een schone plank zetten','Er een krant onder leggen','Tegen de muur schuiven, dan valt niemand'],regel:'Bewaar eten nooit op de vloer.'},
+{id:'was',naam:'Handenwasplek',wand:2,x:-1.35,hit:[1,1.35,.65,1.22,.32],
+ bouw(g,f){box(g,.62,.2,.45,'#f4f7f7',0,.86,.26);box(g,.48,.02,.32,'#9fb0b3',0,.965,.27);cyl(g,.018,.018,.25,'#8b989b',0,1.1,.08);cyl(g,.016,.016,.16,'#8b989b',0,1.22,.16).rotation.x=1.57;
+  if(f){box(g,.3,.42,.03,'#c9b79c',.38,1.3,.05);bol(g,.05,'#7a5a3a',.34,1.25,.055,1,1.3,.3);bol(g,.04,'#7a5a3a',.45,1.4,.055,1,1,.3);bord(g,['Zeep: leeg'],.3,.13,-.36,1.5,.03)}
+  else{box(g,.13,.24,.1,'#d8351f',-.36,1.42,.06);bord(g,['Zeep'],.12,.06,-.36,1.44,.112);box(g,.28,.3,.12,'#e8eeee',.38,1.45,.07);box(g,.2,.12,.01,'#fff',.38,1.25,.08);bord(g,['Papier'],.2,.08,.38,1.47,.132)}},
+ fout:'De zeep is op en er hangt een vieze handdoek.',goed:'Er is zeep en er zijn papieren doekjes.',
+ opties:['Zeep bijvullen en papieren doekjes neerleggen','Handen afspoelen met alleen water','Handschoenen aan, dan hoef je niet te wassen'],regel:'Was je handen met water en zeep en droog ze met schoon papier.'},
+{id:'afval',naam:'Afvalbak',wand:2,x:0,hit:[.8,1.15,.75,.6,.42],
+ bouw(g,f){cyl(g,.25,.21,.7,'#46565a',0,.36,.42);
+  if(f){for(const[x,y,z,c]of[[-.1,.76,.4,'#d9b36a'],[.1,.8,.45,'#8a5a2b'],[0,.88,.38,'#69b53a'],[.12,.77,.32,'#e9eef0'],[-.12,.82,.5,'#d8351f']])bol(g,.1,c,x,y,z,1,.75,1);bol(g,.07,'#d9b36a',.36,.04,.6,1,.5,1);for(const[x,y]of[[-.2,1.05],[.18,1.12],[.02,1.2]])bol(g,.014,'#111',x,y,.45)}
+  else{cyl(g,.27,.27,.05,'#2d3a3d',0,.74,.42);bol(g,.04,'#2d3a3d',0,.78,.42)}},
+ fout:'De afvalbak is open en overvol. Er komen vliegen op af.',goed:'De afvalbak is dicht en niet te vol.',
+ opties:['Zak legen, bak schoonmaken, deksel erop en handen wassen','Het afval aanstampen zodat er meer in past','Vliegenspray boven het werkblad spuiten'],regel:'Houd afval gesloten en leeg de bak op tijd.'},
+{id:'saus',naam:'Satésaus voor uitgifte',wand:2,x:1.4,hit:[.9,.8,.7,1.22,.35],
+ bouw(g,f){pan(g,-.05,.91,.34,'#a8682a',.17,.16);bord(g,f?['Satésaus','Allergenen: ?']:['Satésaus','Bevat: pinda, soja'],.9,.34,0,1.5,.03)},
+ fout:'Bij de satésaus staat niet welke allergenen erin zitten.',goed:'De allergenen staan duidelijk vermeld.',
+ opties:['Recept en etiketten nakijken en de allergenen vermelden','Tegen de gast zeggen dat er vast niets in zit','Wachten tot een gast ernaar vraagt en dan gokken'],regel:'Je moet gasten juiste informatie over allergenen kunnen geven.'},
+{id:'plank',naam:'Snijplank',wand:3,x:-1.35,hit:[1.1,.6,.7,1.15,.35],
+ bouw(g,f){if(f){box(g,.8,.03,.42,'#f4f7f7',0,.925,.34);kip(g,-.2,.94,.34,'#f0b9a4');krop(g,.2,.94,.34);bol(g,.05,'#d8351f',.03,.98,.46);bol(g,.06,'#e79c8c',.02,.943,.3,1.6,.06,1)}
+  else{box(g,.42,.03,.4,'#e8c21f',-.26,.925,.34);kip(g,-.3,.94,.34,'#f0b9a4');box(g,.42,.03,.4,'#3f9a4a',.26,.925,.34);krop(g,.24,.94,.32);bol(g,.05,'#d8351f',.38,.98,.44)}},
+ fout:'Rauwe kip en sla liggen op dezelfde snijplank.',goed:'Rauwe kip en groente hebben elk een eigen plank.',
+ opties:['Sla weggooien, alles reinigen en aparte planken gebruiken','De sla even afspoelen onder de kraan','De plank omdraaien en verder snijden'],regel:'Houd rauw en klaar om te eten gescheiden. Zo voorkom je kruisbesmetting.'},
+{id:'chemie',naam:'Schoonmaakmiddel',wand:3,x:0,hit:[.95,.75,.7,1.2,.35],
+ bouw(g,f){cyl(g,.17,.1,.12,'#fff',.2,.97,.34);for(const[x,z,c]of[[.13,.34,'#d8351f'],[.25,.3,'#f4b400'],[.22,.42,'#69b53a']])bol(g,.065,c,x,1.05,z);
+  const x=f?-.12:-.18,y=f?.91:1.42,z=f?.34:.14;if(!f){box(g,.5,.03,.24,'#7f8c8f',-.18,1.405,.14);bord(g,['Alleen schoonmaak'],.44,.09,-.18,1.34,.03,'#0f4247','#fff')}
+  cyl(g,.065,.07,.2,'#2b7de0',x,y+.1,z);cyl(g,.02,.04,.06,'#2b7de0',x,y+.23,z);box(g,.1,.035,.04,'#fff',x+.02,y+.27,z);bord(g,['Ontvetter'],.12,.07,x,y+.1,z+.072)},
+ fout:'De ontvetter staat tussen het fruit.',goed:'De ontvetter staat apart van het eten.',
+ opties:['Het middel apart van eten opbergen en het fruit controleren','De fles goed dichtdraaien en laten staan','Overgieten in een leeg limonadeflesje'],regel:'Bewaar schoonmaakmiddel apart van eten en in de eigen verpakking.'},
+{id:'tgt',naam:'Datum van de kipsalade',wand:3,x:1.35,hit:[.9,.75,.7,1.2,.35],
+ bouw(g,f){box(g,.42,.13,.3,'#dfe9ea',0,.975,.34);for(let i=0;i<8;i++)bol(g,.05,['#f1dfb0','#e7c98e','#86c94a'][i%3],-.14+(i%4)*.095,1.05,.27+(i>3)*.13,1,.6,1);bol(g,.12,'#bfe6f2',.3,.935,.2,1,.3,1);bord(g,['Kipsalade, op ijs','TGT: '+(f?'gisteren':'morgen')],.85,.34,0,1.5,.03)},
+ fout:'De te-gebruiken-tot-datum was gisteren.',goed:'De te-gebruiken-tot-datum is morgen. De salade mag nog.',
+ opties:['Weggooien, want de TGT-datum is voorbij','Ruiken en proeven, en dan beslissen','Er een nieuwe datum op plakken'],regel:'TGT voorbij? Altijd weggooien. Bij THT mag je nog kijken, ruiken en proeven.'}
+];
+
+/* ---------- Scène ---------- */
+const scene=new T.Scene();scene.background=new T.Color('#0f4247');
+const camera=new T.PerspectiveCamera(70,1,.05,30);camera.rotation.order='YXZ';
+const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local-floor');
+document.body.prepend(renderer.domElement);const doek=renderer.domElement;
+scene.add(new T.HemisphereLight('#ffffff','#c9b8a6',2.1));const zon=new T.DirectionalLight('#fff3df',1.5);zon.position.set(1.5,4,2);scene.add(zon);
+const R=2.75,HOOG=2.8,wanden=[];
+const vloerT=doekTex(256,256,(c)=>{c.fillStyle='#a8492f';c.fillRect(0,0,256,256);c.fillStyle='#b9563a';c.fillRect(0,0,128,128);c.fillRect(128,128,128,128);c.strokeStyle='#7d3421';c.lineWidth=4;c.strokeRect(0,0,128,128);c.strokeRect(128,128,128,128)});
+vloerT.wrapS=vloerT.wrapT=T.RepeatWrapping;vloerT.repeat.set(9,9);
+const vloer=new T.Mesh(new T.PlaneGeometry(2*R,2*R),new T.MeshLambertMaterial({map:vloerT}));vloer.rotation.x=-Math.PI/2;scene.add(vloer);
+const plafond=new T.Mesh(new T.PlaneGeometry(2*R,2*R),new T.MeshBasicMaterial({color:'#dfe6e3'}));plafond.rotation.x=Math.PI/2;plafond.position.y=HOOG;scene.add(plafond);
+for(const x of[-1.2,1.2]){const l=new T.Mesh(new T.BoxGeometry(.3,.05,2.6),new T.MeshBasicMaterial({color:'#ffffff'}));l.position.set(x,HOOG-.03,0);scene.add(l)}
+const tegelT=doekTex(256,256,(c)=>{c.fillStyle='#cfdad8';c.fillRect(0,0,256,256);c.fillStyle='#f7faf8';for(const[x,y]of[[0,0],[128,0],[-64,64],[64,64],[192,64],[0,128],[128,128],[-64,192],[64,192],[192,192]])c.fillRect(x+3,y+3,122,58)});
+tegelT.wrapS=tegelT.wrapT=T.RepeatWrapping;tegelT.repeat.set(12,6);
+for(let i=0;i<4;i++){const g=new T.Group(),a=[0,-Math.PI/2,Math.PI,Math.PI/2][i];g.rotation.y=a;g.position.set(-Math.sin(a)*R,0,-Math.cos(a)*R);scene.add(g);wanden.push(g);
+  const w=new T.Mesh(new T.PlaneGeometry(2*R,HOOG),new T.MeshLambertMaterial({map:tegelT}));w.position.y=HOOG/2;g.add(w);box(g,2*R,.32,.02,'#0f4247',0,HOOG-.16,.01)}
+const blad=(g,x,w)=>{box(g,w,.8,.58,'#8fa0a3',x,.46,.3);box(g,w,.05,.66,'#c3cdcf',x,.885,.33);box(g,w,.07,.5,'#39474a',x,.035,.27);const n=Math.round(w/.7);for(let i=0;i<n;i++){const X=x-w/2+w/n*(i+.5);box(g,w/n-.04,.66,.02,'#a9b7b9',X,.48,.595);box(g,.2,.025,.03,'#4c5a5d',X,.74,.62)}};
+blad(wanden[0],0,4);blad(wanden[3],0,4);blad(wanden[2],1.4,1.1);
+{const g=wanden[1];/* koelkast met open voorkant, vriezer en stelling */
+ for(const s of[-1,1])box(g,.05,2.05,.7,'#b9c5c7',-1.4+s*.475,1.1,.35);box(g,1,2.05,.04,'#e9f1f2',-1.4,1.1,.03);box(g,1,.42,.7,'#b9c5c7',-1.4,2.11,.35);box(g,1,.18,.7,'#b9c5c7',-1.4,.17,.35);
+ for(const y of[.4,.9,1.4])box(g,.9,.02,.55,'#8b9a9d',-1.4,y,.33);
+ box(g,.98,2.1,.7,'#c7d1d3',-.2,1.08,.35);box(g,.04,.7,.05,'#4c5a5d',-.58,.95,.74);bord(g,['Vriezer'],.4,.14,-.2,1.9,.705,'#0f4247','#fff');
+ for(const x of[.85,1.85])for(const z of[.05,.5])box(g,.04,1.8,.04,'#59666a',x,.9,z);for(const y of[.48,1.05,1.62])box(g,1.05,.03,.5,'#8b9a9d',1.35,y,.28);
+ for(const[x,c]of[[1.05,'#d8351f'],[1.27,'#f4b400'],[1.49,'#3f9a4a'],[1.7,'#d8351f']]){cyl(g,.08,.08,.2,c,x,1.17,.28);cyl(g,.08,.08,.2,'#e9eef0',x,1.74,.28)}}
+bord(wanden[2],['Spiekbriefje','Koelen: max. 7 °C','Vriezen: −18 °C of kouder','Warmhouden: boven 60 °C','Verhitten: boven 75 °C','Terugkoelen: binnen 5 uur'],.95,.95,0,1.82,.03,'#fff6d8');
+/* Scorebord op de voorwand, ook leesbaar in de bril */
+const sbC=document.createElement('canvas');sbC.width=1024;sbC.height=200;const sbT=new T.CanvasTexture(sbC);sbT.colorSpace=T.SRGBColorSpace;
+{const m=new T.Mesh(new T.PlaneGeometry(2,.39),new T.MeshBasicMaterial({map:sbT}));m.position.set(0,2.1,.03);wanden[0].add(m)}
+
+/* ---------- Plekken plaatsen ---------- */
+const raakGeo=new T.BoxGeometry(1,1,1),raak=[];
+for(const p of PLEK){p.g=new T.Group();p.g.position.x=p.x;wanden[p.wand].add(p.g);p.inhoud=new T.Group();p.g.add(p.inhoud);
+  const[w,h,d,y,z]=p.hit,m=new T.Mesh(raakGeo,mat('#fff'));m.visible=false;m.scale.set(w,h,d);m.position.set(0,y,z);m.userData.p=p;p.g.add(m);raak.push(m);p.raak=m;
+  p.vink=bord(p.g,['✓'],.2,.2,w/2-.1,y+h/2-.06,z+d/2+.02,'#1f8a3b','#fff');p.vink.visible=false}
+const kader=new T.LineSegments(new T.EdgesGeometry(raakGeo),new T.LineBasicMaterial({color:'#d8351f'}));kader.visible=false;
+const leeg=g=>{g.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(o.material.map){o.material.map.dispose();o.material.dispose()}}});g.clear()};
+const schud=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* ---------- Geluid ---------- */
+let ac;const piep=(...tonen)=>{try{ac??=new AudioContext();ac.resume();tonen.forEach((f,i)=>{const o=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime+i*.12;o.frequency.value=f;o.type='triangle';v.gain.setValueAtTime(.15,t);v.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(v).connect(ac.destination);o.start(t);o.stop(t+.2)})}catch{}};
+
+/* ---------- Paneel: op het scherm als HTML, in de bril als bord in de ruimte ---------- */
+let paneel=null,plaatsOver=0;
+const pC=document.createElement('canvas');pC.width=1024;pC.height=1024;const pT=new T.CanvasTexture(pC);pT.colorSpace=T.SRGBColorSpace;
+const vrP=new T.Mesh(new T.PlaneGeometry(1.15,1.15),new T.MeshBasicMaterial({map:pT,transparent:true,depthTest:false}));vrP.renderOrder=10;vrP.visible=false;scene.add(vrP);let vlak=[],opKnop=-1;
+const toon=m=>{paneel=m;const el=$('paneel');el.hidden=!m||renderer.xr.isPresenting;opKnop=-1;kader.visible=false;$('naam').hidden=true;
+  if(!m){vrP.visible=false;return}
+  el.replaceChildren();const mk=(t,x)=>{const e=document.createElement(t);e.textContent=x;el.append(e);return e};
+  mk('h1',m.titel);if(m.tekst)mk('p',m.tekst);if(m.lijst?.length){const u=document.createElement('ul');for(const r of m.lijst){const l=document.createElement('li');l.textContent=r;u.append(l)}el.append(u)}
+  m.knoppen.forEach((k,i)=>{const b=mk('button',k.t);if(k.hoofd)b.className='hoofd';b.onclick=k.f;if(!i&&!el.hidden)b.focus({preventScroll:true})});el.scrollTop=0;
+  tekenVR();if(renderer.xr.isPresenting)plaatsOver=3};
+const breek=(c,t,b)=>{const uit=[];for(const alinea of t.split('\n')){let r='';for(const w of alinea.split(' ')){const n=r?r+' '+w:w;if(c.measureText(n).width>b&&r){uit.push(r);r=w}else r=n}uit.push(r)}return uit};
+function tekenVR(){const c=pC.getContext('2d'),m=paneel;c.clearRect(0,0,1024,1024);if(!m)return;
+  const leg=(teken,s)=>{let y=40;const schrijf=(t,f,lh,kl)=>{c.font=f;for(const r of breek(c,t,900)){if(teken){c.fillStyle=kl;c.fillText(r,60,y)}y+=lh}};
+    c.textBaseline='top';schrijf(m.titel,`700 ${72*s}px "Barlow Condensed",Arial`,78*s,'#10272a');y+=12*s;
+    if(m.tekst)schrijf(m.tekst,`400 ${42*s}px Barlow,Arial`,53*s,'#10272a');for(const r of m.lijst||[])schrijf('• '+r,`400 ${36*s}px Barlow,Arial`,44*s,'#10272a');y+=14*s;if(teken)vlak=[];
+    m.knoppen.forEach((k,i)=>{c.font=`600 ${42*s}px Barlow,Arial`;const rs=breek(c,k.t,830),h=rs.length*50*s+36*s;if(teken){vlak.push([y,y+h]);c.fillStyle=k.hoofd?(i===opKnop?'#a82311':'#d8351f'):(i===opKnop?'#f4b400':'#dcebeb');c.fillRect(50,y,924,h);c.fillStyle=k.hoofd?'#fff':'#10272a';rs.forEach((r,j)=>c.fillText(r,90,y+20*s+j*50*s))}y+=h+16*s});return y+20};
+  let s=1;while(leg(false,s)>1024&&s>.45)s-=.05;const h=leg(false,s);c.fillStyle='#fff';c.fillRect(0,0,1024,Math.min(h,1024));leg(true,s);pT.needsUpdate=true}
+function plaatsPaneel(){const p=new T.Vector3(),d=new T.Vector3();camera.getWorldPosition(p);camera.getWorldDirection(d);d.y=0;d.normalize();vrP.position.copy(p).addScaledVector(d,1.25);vrP.position.y=p.y-.12;vrP.lookAt(p.x,vrP.position.y,p.z);vrP.visible=!!paneel}
+
+/* ---------- Spelverloop ---------- */
+let spel=null;
+const klok=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+function stand(){const t=spel?(spel.tijd===null?'Oefenen':klok(Math.max(0,spel.tijd))):'Keukencontrole',v=spel?`${spel.gevonden}/${AANTAL_FOUT} fouten`:'',s=spel?`${spel.score} punten`:'';
+  $('tijd').textContent=t;$('gevonden').textContent=v;$('score').textContent=s;$('bar').hidden=!spel||renderer.xr.isPresenting;
+  const c=sbC.getContext('2d');c.fillStyle='#0f4247';c.fillRect(0,0,1024,200);c.fillStyle='#fff';c.font=`700 ${spel?66:92}px "Barlow Condensed",Arial`;c.textBaseline='middle';c.textAlign='center';if(!spel)c.fillText(t,512,104);else{c.fillText(t,175,104);c.fillText(v,510,104);c.fillText(s,840,104)}sbT.needsUpdate=true}
+function inrichten(fout){for(const p of PLEK){p.isFout=fout.has(p.id);p.klaar=false;p.vink.visible=false;leeg(p.inhoud);p.bouw(p.inhoud,p.isFout)}}
+function start(metTijd){inrichten(new Set(schud(PLEK).slice(0,AANTAL_FOUT).map(p=>p.id)));spel={tijd:metTijd?SPEELTIJD:null,score:0,gevonden:0,eersteKeer:0};piep(440,660);stand();toon(null)}
+function menu(){spel=null;stand();toon({titel:'Vind de fouten in de keuken',tekst:`Er zijn ${AANTAL_FOUT} dingen niet veilig. Kijk goed om je heen en wijs aan wat niet klopt. Kies daarna de juiste oplossing.\nAchter je hangt een spiekbriefje met de temperaturen.`,
+  knoppen:[{t:'Start: 4 minuten',hoofd:1,f:()=>start(true)},{t:'Oefenen zonder tijd',f:()=>start(false)},...(vrKan&&!renderer.xr.isPresenting?[{t:'Speel met de VR-bril',f:naarVR}]:[]),{t:'Naar het startscherm',f:naarStart}]})}
+function naarStart(){if(self!==top)parent.postMessage('naar-startscherm','*');else location.href='../../index.html'}
+function kies(p){if(!spel||paneel||p.klaar)return;
+  if(!p.isFout){p.klaar=true;p.vink.visible=true;if(spel.tijd!==null)spel.tijd-=10;piep(220);stand();
+    return toon({titel:'Dit is in orde',tekst:p.goed+(spel.tijd!==null?'\nDat kost je 10 seconden.':''),knoppen:[{t:'Verder zoeken',hoofd:1,f:verder}]})}
+  piep(520);toon({titel:'Goed gezien. Wat doe je?',tekst:p.fout,knoppen:schud(p.opties).map(o=>({t:o,f:()=>antwoord(p,o===p.opties[0])}))})}
+function antwoord(p,juist){p.klaar=true;spel.gevonden++;spel.score+=juist?100:40;if(juist)spel.eersteKeer++;
+  inrichtenGoed(p);piep(...(juist?[523,659,784]:[300,220]));stand();
+  toon({titel:juist?'Juist opgelost':'Niet de beste keuze',tekst:(juist?'':`Beter: ${p.opties[0]}.\n`)+p.regel,knoppen:[{t:spel.gevonden===AANTAL_FOUT?'Bekijk je uitslag':'Verder zoeken',hoofd:1,f:verder}]})}
+function inrichtenGoed(p){leeg(p.inhoud);p.bouw(p.inhoud,false);p.vink.visible=true}
+function verder(){if(spel.gevonden===AANTAL_FOUT||(spel.tijd!==null&&spel.tijd<=0))einde();else toon(null)}
+function einde(){const gemist=PLEK.filter(p=>p.isFout&&!p.klaar),bonus=!gemist.length&&spel.tijd>0?Math.floor(spel.tijd):0;spel.score+=bonus;stand();piep(...(gemist.length?[330,262]:[523,659,784,1047]));
+  toon({titel:gemist.length?'De tijd is om':'Keuken goedgekeurd',tekst:`${spel.score} punten. ${spel.gevonden} van ${AANTAL_FOUT} fouten gevonden, ${spel.eersteKeer} juist opgelost.${bonus?` Tijdbonus: ${bonus}.`:''}${gemist.length?'\nDit heb je gemist:':''}`,lijst:gemist.map(p=>p.fout),
+    knoppen:[{t:'Nieuwe keuken',hoofd:1,f:()=>start(spel.tijd!==null)},{t:'Terug naar het begin',f:menu}]})}
+
+/* ---------- Aanwijzen ---------- */
+const straal=new T.Raycaster();
+const plekOp=()=>straal.intersectObjects(raak,false)[0]?.object.userData.p;
+function markeer(p){const aan=p&&spel&&!paneel&&!p.klaar;if(!aan){kader.visible=false;return $('naam').hidden=true}p.raak.parent.add(kader);kader.position.copy(p.raak.position);kader.scale.copy(p.raak.scale);kader.visible=true;$('naam').textContent=p.naam;$('naam').hidden=renderer.xr.isPresenting}
+let yaw=0,pitch=-.12,sleep=null;const toets=new Set(),muis=new T.Vector2();
+const richt=e=>{muis.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);straal.setFromCamera(muis,camera)};
+doek.addEventListener('pointerdown',e=>{sleep={x:e.clientX,y:e.clientY,ver:0};try{doek.setPointerCapture(e.pointerId)}catch{}});
+doek.addEventListener('pointermove',e=>{$('punt').hidden=true;if(sleep){const dx=e.clientX-sleep.x,dy=e.clientY-sleep.y;sleep.ver+=Math.abs(dx)+Math.abs(dy);sleep.x=e.clientX;sleep.y=e.clientY;yaw+=dx*.0045;pitch+=dy*.0045}else if(e.pointerType==='mouse'){richt(e);markeer(plekOp())}});
+doek.addEventListener('pointerup',e=>{if(sleep&&sleep.ver<10){richt(e);const p=plekOp();if(p)kies(p)}sleep=null});doek.addEventListener('pointercancel',()=>sleep=null);
+addEventListener('keydown',e=>{if(paneel||!spel)return;if(e.key.startsWith('Arrow')){toets.add(e.key);$('punt').hidden=false;e.preventDefault()}else if(e.key===' '||e.key==='Enter'){straal.setFromCamera(muis.set(0,0),camera);const p=plekOp();if(p){kies(p);e.preventDefault()}}});
+addEventListener('keyup',e=>toets.delete(e.key));addEventListener('blur',()=>toets.clear());
+
+/* ---------- VR ---------- */
+let vrKan=false;const hand=[0,1].map(i=>{const h=renderer.xr.getController(i);scene.add(h);
+  const l=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3(0,0,-1)]),new T.LineBasicMaterial({color:'#d8351f',depthTest:false}));l.renderOrder=11;l.scale.z=3;h.add(l);
+  const stip=new T.Mesh(new T.SphereGeometry(.012,10,8),new T.MeshBasicMaterial({color:'#d8351f',depthTest:false}));stip.renderOrder=12;stip.visible=false;scene.add(stip);
+  const kast=new T.Mesh(new T.BoxGeometry(.035,.035,.12),mat('#2d3436'));h.add(kast);h.visible=false;
+  const o={h,l,stip,bron:null};h.addEventListener('connected',e=>{o.bron=e.data});h.addEventListener('disconnected',()=>{o.bron=null;stip.visible=false});
+  h.addEventListener('selectstart',()=>{const r=mik(o);try{o.bron?.gamepad?.hapticActuators?.[0]?.pulse(.5,40)}catch{}if(paneel){if(vrP.visible&&r.knop>=0)paneel.knoppen[r.knop].f()}else if(r.p)kies(r.p)});return o});
+const m4=new T.Matrix4();
+function mik(o){o.h.updateMatrixWorld();m4.extractRotation(o.h.matrixWorld);straal.ray.origin.setFromMatrixPosition(o.h.matrixWorld);straal.ray.direction.set(0,0,-1).applyMatrix4(m4);
+  if(paneel){const t=vrP.visible&&straal.intersectObject(vrP,false)[0];if(!t)return{knop:-1};const y=(1-t.uv.y)*1024,x=t.uv.x*1024;return{d:t.distance,pt:t.point,knop:x<50||x>974?-1:vlak.findIndex(v=>y>=v[0]&&y<=v[1])}}
+  const t=straal.intersectObjects(raak,false)[0];return t?{d:t.distance,pt:t.point,p:t.object.userData.p,knop:-1}:{knop:-1}}
+async function naarVR(){try{const s=await navigator.xr.requestSession('immersive-vr',{requiredFeatures:['local-floor'],optionalFeatures:['hand-tracking']});await renderer.xr.setSession(s)}catch(e){toon({titel:'VR kon niet starten',tekst:'Open deze pagina rechtstreeks in de browser van de bril, op een eigen https-adres.',knoppen:[{t:'Terug',hoofd:1,f:menu}]})}}
+/* Vanuit het startscherm in de bril: VR blijft aan als de browser dat ondersteunt */
+navigator.xr?.addEventListener?.('sessiongranted',()=>naarVR());
+renderer.xr.addEventListener('sessionstart',()=>{$('bar').hidden=$('punt').hidden=$('naam').hidden=true;if(spel&&!paneel)$('paneel').hidden=true;else spel?toon(paneel):menu()});
+renderer.xr.addEventListener('sessionend',()=>{vrP.visible=false;for(const o of hand)o.stip.visible=false;stand();formaat();spel?toon(paneel):menu()});
+
+/* ---------- Lus ---------- */
+function formaat(){if(renderer.xr.isPresenting)return;renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.fov=camera.aspect<1?78:66;camera.updateProjectionMatrix()}
+addEventListener('resize',formaat);
+let vorige=0,sec=-1;
+function stap(t){const dt=Math.min(.1,(t-vorige)/1000);vorige=t;
+  if(spel&&!paneel&&spel.tijd!==null){spel.tijd-=dt;const s=Math.ceil(spel.tijd);if(s!==sec){sec=s;stand()}if(spel.tijd<=0){spel.tijd=0;einde()}}
+  if(renderer.xr.isPresenting){if(plaatsOver&&!--plaatsOver)plaatsPaneel();
+    let p=null,k=-1;for(const o of hand){if(!o.bron)continue;const r=mik(o);o.l.scale.z=r.d||3;o.stip.visible=!!r.pt;if(r.pt)o.stip.position.copy(r.pt);p??=r.p;if(r.knop>=0)k=r.knop}
+    if(paneel){if(k!==opKnop){opKnop=k;tekenVR()}}else markeer(p)}
+  else{if(toets.has('ArrowLeft'))yaw+=dt*1.6;if(toets.has('ArrowRight'))yaw-=dt*1.6;if(toets.has('ArrowUp'))pitch+=dt;if(toets.has('ArrowDown'))pitch-=dt;pitch=Math.max(-1.2,Math.min(.8,pitch));
+    camera.position.set(Math.sin(yaw)*.9,1.6,Math.cos(yaw)*.9);camera.rotation.set(pitch,yaw,0);
+    if(!$('punt').hidden){straal.setFromCamera(muis.set(0,0),camera);markeer(plekOp())}}
+  renderer.render(scene,camera)}
+window.keuken={PLEK,kies,start,einde,kijk:(y,p)=>{yaw=y;pitch=p},stap,tekenVR,pC,spel:()=>spel,paneel:()=>paneel,renderer};
+(async()=>{try{await Promise.race([Promise.all([document.fonts.load('700 40px "Barlow Condensed"'),document.fonts.load('400 20px Barlow'),document.fonts.load('600 20px Barlow')]),new Promise(r=>setTimeout(r,2500))])}catch{}
+  try{vrKan=!!(await navigator.xr?.isSessionSupported('immersive-vr'))}catch{}
+  inrichten(new Set(PLEK.map(p=>p.id)));formaat();menu();renderer.setAnimationLoop(stap)})();
+}
+</script></body></html>
