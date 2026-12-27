@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sterrenstorm</title>
+<meta name="claude:search" content="Een 3D-arcadespel in de ruimte. De speler bestuurt een houten raket en schiet golven op hol geslagen opwindspeelgoed weg: tollen, blikken robots en ringplaneten, met kometenstormen, sterren als extra's en een record. Te spelen op telefoon, computer en in een VR-bril. Ruimteschieter, shoot 'em up.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grandstander:wght@700;800&family=Nunito:wght@500;700;800&display=swap">
+<style>
+/* Speelgoed in de nacht: pruimpaars, crème, koraal en mosterdgeel. Eén vast palet, want het is een 3D-wereld. */
+:root{color-scheme:light;--nacht:#2b1f4d;--ink:#241a40;--rood:#d8412f;--creme:#fff4dc}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--nacht);color:var(--ink);font:500 17px/1.45 Nunito,Arial,sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#bar{position:fixed;inset:12px 12px auto;display:flex;gap:10px;justify-content:center;align-items:center;font:700 20px/1 Grandstander,Nunito,Arial,sans-serif}
+#bar span{background:var(--creme);padding:11px 14px;border-radius:10px;white-space:nowrap}
+#bar button{width:44px;min-height:44px;margin:0;padding:0;display:grid;place-items:center;border:0;background:var(--creme)}
+#bericht{position:fixed;left:0;right:0;top:38%;padding:0 16px;text-align:center;color:var(--creme);font:800 clamp(32px,6vw,52px)/1.05 Grandstander,Nunito,Arial,sans-serif;pointer-events:none}
+#paneel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;background:var(--creme);padding:24px;border-radius:18px}
+h1{font:800 38px/1.05 Grandstander,Nunito,Arial,sans-serif;margin:0 0 10px}
+#paneel p{margin:0 0 14px;white-space:pre-line}
+button{display:block;width:100%;min-height:50px;margin-top:10px;padding:10px 16px;border:0;border-radius:12px;background:#e6d9f2;color:var(--ink);font:800 17px/1.3 Nunito,Arial,sans-serif;cursor:pointer}
+button:hover{background:#d6c3ea}button.hoofd{background:var(--rood);color:#fff}button.hoofd:hover{background:#b33122}
+button:focus-visible{outline:4px solid #7b4fc0;outline-offset:2px}
+@media(max-width:480px){#bar{gap:6px;font-size:16px}#bar span{padding:12px 9px}}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<div id="bar" hidden><span id="score"></span><span id="golf"></span><span id="levens"></span><button id="pauze" aria-label="Pauze"><svg width="18" height="18" fill="currentColor"><path d="M3 1h4v16H3zM11 1h4v16h-4z"/></svg></button></div>
+<div id="bericht" aria-live="polite" hidden></div>
+<section id="paneel" role="dialog"><h1>Sterrenstorm</h1><p>Het spel wordt geladen.</p></section>
+<script src="../../three.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),T=THREE,RUST=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a),klem=(x,a,b)=>Math.max(a,Math.min(b,x));
+
+/* ---------- Scène ---------- */
+const scene=new T.Scene();scene.background=new T.Color('#2b1f4d');
+const camera=new T.PerspectiveCamera(55,1,.05,200);
+const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local-floor');
+document.body.prepend(renderer.domElement);const doek=renderer.domElement;
+scene.add(new T.HemisphereLight('#fff6e6','#8a6fc4',2.2));const zon=new T.DirectionalLight('#fff0d0',1.8);zon.position.set(2,5,4);scene.add(zon);
+
+/* Een model = losse vormen samengevoegd tot één vlot te tekenen geheel */
+const model=delen=>{const p=[],n=[],k=[],o=new T.Object3D();
+ for(const[geo,kleur,pos=[0,0,0],sch=[1,1,1],rot=[0,0,0]]of delen){o.position.set(...pos);o.scale.set(...sch);o.rotation.set(...rot);o.updateMatrix();const g=(geo.index?geo.toNonIndexed():geo.clone()).applyMatrix4(o.matrix),c=new T.Color(kleur);
+  p.push(...g.attributes.position.array);n.push(...g.attributes.normal.array);for(let i=0;i<g.attributes.position.count;i++)k.push(c.r,c.g,c.b)}
+ const u=new T.BufferGeometry();u.setAttribute('position',new T.Float32BufferAttribute(p,3));u.setAttribute('normal',new T.Float32BufferAttribute(n,3));u.setAttribute('color',new T.Float32BufferAttribute(k,3));return u};
+const B=(...a)=>new T.BoxGeometry(...a),C=(a,b,h,s=16)=>new T.CylinderGeometry(a,b,h,s),S=(r,a=14,b=10)=>new T.SphereGeometry(r,a,b);
+const verf=new T.MeshLambertMaterial({vertexColors:true}),flits=new T.MeshBasicMaterial({color:'#fff4dc'});
+const GEO={
+ raket:model([[C(.075,.09,.34),'#d8412f',[0,0,0],[1,1,1],[-Math.PI/2,0,0]],[new T.ConeGeometry(.075,.17,16),'#fff4dc',[0,0,-.255],[1,1,1],[-Math.PI/2,0,0]],[S(.05),'#7fd0e0',[0,.07,-.06],[1,.8,1.5]],
+  [B(.44,.025,.13),'#fff4dc',[0,-.01,.07]],[B(.05,.035,.2),'#f0b429',[-.22,0,.04]],[B(.05,.035,.2),'#f0b429',[.22,0,.04]],[B(.025,.15,.12),'#f0b429',[0,.1,.12]],[C(.05,.07,.06),'#54407f',[0,0,.2],[1,1,1],[Math.PI/2,0,0]]]),
+ tol:model([[new T.ConeGeometry(.17,.2,20),'#f0b429',[0,-.09,0],[1,1,1],[Math.PI,0,0]],[C(.175,.175,.05,20),'#d8412f',[0,.03,0]],[C(.07,.17,.09,20),'#fff4dc',[0,.1,0]],[C(.02,.02,.12,8),'#54407f',[0,.2,0]],[S(.035),'#d8412f',[0,.27,0]]]),
+ robot:model([[B(.28,.2,.2),'#3fa7a0',[0,.05,0]],[B(.2,.12,.16),'#2f7f86',[0,-.12,0]],[S(.045),'#fff4dc',[-.07,.07,.1]],[S(.045),'#fff4dc',[.07,.07,.1]],[S(.02),'#241a40',[-.07,.07,.14]],[S(.02),'#241a40',[.07,.07,.14]],[B(.14,.02,.02),'#241a40',[0,-.02,.1]],[C(.01,.01,.1,6),'#fff4dc',[0,.2,0]],[S(.03),'#d8412f',[0,.26,0]],[B(.05,.16,.06),'#f0b429',[-.18,-.02,0]],[B(.05,.16,.06),'#f0b429',[.18,-.02,0]]]),
+ ring:model([[S(.16,20,14),'#e9785f'],[S(.162,20,6),'#f6b48f',[0,.0,0],[1.01,.25,1.01]],[new T.TorusGeometry(.25,.028,8,32),'#fff4dc',[0,0,0],[1,1,1],[1.25,.25,0]],[S(.05),'#fff4dc',[0,.05,.13]],[S(.024),'#241a40',[0,.05,.175]]]),
+ komeet:model([[new T.IcosahedronGeometry(.17,0),'#9a7bb8'],[new T.IcosahedronGeometry(.1,0),'#7a5c9c',[.1,.05,.05]],[new T.IcosahedronGeometry(.08,0),'#b79ad0',[-.09,-.06,.08]]]),
+ ster:(()=>{const s=new T.Shape();for(let i=0;i<10;i++){const r=i%2?.08:.18,a=i*Math.PI/5;s[i?'lineTo':'moveTo'](Math.sin(a)*r,Math.cos(a)*r)}return model([[new T.ExtrudeGeometry(s,{depth:.05,bevelEnabled:false}),'#ffcf3f',[0,0,-.025]]])})()};
+
+/* Achtergrond: sterren en grote speelgoedplaneten */
+{const p=[],k=[],kl=['#fff4dc','#f6b48f','#ffcf3f','#c9b3ea'].map(c=>new T.Color(c));for(let i=0;i<1100;i++){const v=new T.Vector3().randomDirection().multiplyScalar(rnd(45,90)),c=kl[i%4];p.push(v.x,v.y,v.z);k.push(c.r,c.g,c.b)}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(k,3));scene.add(new T.Points(g,new T.PointsMaterial({size:.32,vertexColors:true})));
+ const zet=(geo,x,y,z)=>{const m=new T.Mesh(geo,verf);m.position.set(x,y,z);scene.add(m);return m};
+ zet(model([[S(7,40,28),'#e9785f'],[S(7.03,40,10),'#f6b48f',[0,1.6,0],[.98,.12,.98]],[S(7.03,40,10),'#c9563f',[0,-2,0],[.965,.14,.965]],[new T.TorusGeometry(10,.5,6,70),'#fff4dc',[0,0,0],[1,1,.2],[1.35,.2,0]]]),-21,9,-40);
+ zet(model([[S(3.4,30,20),'#3fa7a0'],[S(1.3),'#6cc7b8',[1.5,1.4,2.2]],[S(.9),'#6cc7b8',[-1.6,-.4,2.5]]]),20,2,-34);
+ zet(model([[S(2,24,16),'#f0b429'],[S(.5),'#d6951a',[.6,.7,1.5]],[S(.35),'#d6951a',[-.7,-.2,1.65]]]),12,16,-42);
+ zet(model([[S(5,30,20),'#8463b8'],[S(5.02,30,8),'#a184cf',[0,.6,0],[.99,.2,.99]]]),8,-2,42)}
+
+/* ---------- Speelveld: u = links/rechts, v = afstand vanaf jou ---------- */
+const UMAX=1.75,plek=(o,u,v)=>o.set(u,1+v*.22,-1.6-v);
+{const m=new T.MeshBasicMaterial({color:'#8f78c9'});for(const s of[-1,1])for(let i=0;i<9;i++){const l=new T.Mesh(S(.035,8,6),m);plek(l.position,s*(UMAX+.22),i*.75);scene.add(l)}}
+const schip=new T.Mesh(GEO.raket,verf);scene.add(schip);
+const vlam=new T.Mesh(new T.ConeGeometry(.05,.2,10),new T.MeshBasicMaterial({color:'#ffcf3f'}));vlam.rotation.x=Math.PI/2;vlam.position.z=.31;schip.add(vlam);
+const schild=new T.Mesh(S(.34,20,14),new T.MeshBasicMaterial({color:'#7fd0e0',transparent:true,opacity:.3,depthWrite:false}));schip.add(schild);
+const kuddel=(geo,mt,n)=>{const m=new T.InstancedMesh(geo,mt,n);m.frustumCulled=false;m.count=0;scene.add(m);return m};
+const mKogel=kuddel(new T.CapsuleGeometry(.022,.13,3,8).rotateX(Math.PI/2),new T.MeshBasicMaterial({color:'#ffe58a'}),80),mVuur=kuddel(S(.05,10,8),new T.MeshBasicMaterial({color:'#ff8a6b'}),80),mGruis=kuddel(B(.05,.05,.05),new T.MeshBasicMaterial(),260);
+const hulp=new T.Object3D();
+
+/* ---------- Toestand ---------- */
+let spel=null,record=0;try{record=+localStorage.getItem('sterrenstorm-record')||0}catch{}
+const VIJAND={tol:{p:50,l:1},robot:{p:80,l:1},ring:{p:150,l:2},komeet:{p:30,l:1}};
+const nieuwObj=(geo,extra)=>{const m=new T.Mesh(geo,verf);scene.add(m);return Object.assign({m,u:0,v:9},extra)};
+const opruimen=()=>{if(spel)for(const o of[...spel.vijanden,...spel.sterren])o.m.removeFromParent()};
+function start(){opruimen();spel={score:0,levens:3,golf:0,u:0,doel:0,vijanden:[],kogels:[],vuur:[],gruis:[],sterren:[],wacht:1.4,duik:3,her:0,veilig:2,drie:0,schild:false,gedood:0,tik:0,klaar:false};
+ toon(null);volgende();geluid([392,523,659,784],.09)}
+function volgende(){const s=spel;s.golf++;s.wacht=1.5;s.storm=s.golf%4===0;meld(s.storm?'Kometenstorm!':'Golf '+s.golf);s.vuur.length=0}
+function vulGolf(){const s=spel,n=s.golf;
+ if(s.storm){for(let i=0;i<20+n;i++)s.vijanden.push(nieuwObj(GEO.komeet,{soort:'komeet',l:1,staat:'val',wacht:i*Math.max(.2,.42-n*.015),u:rnd(-UMAX,UMAX),v:7,snel:rnd(1.9,2.8)+n*.1,du:rnd(-.25,.25)}));return}
+ const rijen=[['ring',4],['robot',n>2?8:6],['tol',8],...(n>2?[['tol',8]]:[]),...(n>5?[['robot',8]]:[])];let i=0;
+ rijen.forEach(([soort,k],r)=>{for(let c=0;c<k;c++){const kant=(r+(c>=k/2))%2?1:-1;s.vijanden.push(nieuwObj(GEO[soort],{soort,l:VIJAND[soort].l,staat:'in',t:0,wacht:r*1.1+(c%(k/2|0))*.16,duur:2.3,su:(c-(k-1)/2)*.4,sv:5.5-r*.46,
+   pad:[[kant*2.9,6.6],[-kant*1.6,3.6],[kant*1.9,1.9]],fase:i++*.7}))}})}
+const bez=(a,b,c,d,t)=>{const q=1-t;return q*q*q*a+3*q*q*t*b+3*q*t*t*c+t*t*t*d};
+
+/* ---------- Geluid ---------- */
+let ac;const toon1=(f,f2,duur,vol,type,na=0)=>{try{ac??=new AudioContext();ac.resume();const o=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime+na;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f2,t+duur);v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.001,t+duur);o.connect(v).connect(ac.destination);o.start(t);o.stop(t+duur+.02)}catch{}};
+const geluid=(rij,stap)=>rij.forEach((f,i)=>toon1(f,f,.16,.11,'triangle',i*stap));
+
+/* ---------- Raak ---------- */
+function gruis(u,v,kleuren,n=10){for(let i=0;i<n&&spel.gruis.length<260;i++){const d=new T.Vector3().randomDirection().multiplyScalar(rnd(.6,2)),p=plek(new T.Vector3(),u,v);spel.gruis.push({p,d,t:rnd(.35,.8),k:new T.Color(kleuren[i%kleuren.length])})}}
+function kapot(e){const s=spel;e.dood=true;e.m.removeFromParent();s.score+=VIJAND[e.soort].p*(e.staat==='duik'?2:1);s.gedood++;gruis(e.u,e.v,['#ffcf3f','#d8412f','#fff4dc','#3fa7a0']);toon1(rnd(300,420),70,.22,.13,'square');tril(.25,25);
+ if(s.gedood%22===0)s.sterren.push(nieuwObj(GEO.ster,{u:e.u,v:e.v}));stand()}
+function geraakt(){const s=spel;if(s.veilig>0)return;
+ if(s.schild){s.schild=false;s.veilig=1;toon1(700,200,.3,.12,'triangle');return meld('Schild weg')}
+ s.levens--;s.veilig=2.4;s.drie=0;gruis(s.u,0,['#d8412f','#fff4dc','#f0b429'],26);toon1(220,40,.6,.2,'sawtooth');tril(.9,180);s.vuur.length=0;stand();if(s.levens<=0){s.klaar=true;s.eind=1.2;schip.visible=false}}
+function einde(){const s=spel,nieuw=s.score>record;if(nieuw){record=s.score;try{localStorage.setItem('sterrenstorm-record',record)}catch{}}geluid(nieuw?[523,659,784,1047]:[392,330,262],.13);
+ toon({titel:nieuw?'Nieuw record!':'Raket kapot',tekst:`${s.score} punten, tot en met golf ${s.golf}.\n${nieuw?'Dit is je beste score tot nu toe.':'Je record is '+record+' punten.'}`,knoppen:[{t:'Nog een keer',hoofd:1,f:start},{t:'Terug naar het begin',f:menu}]})}
+
+/* ---------- Tekst in beeld en scorebord in de bril ---------- */
+let meldT=0,meldTekst='';const meld=t=>{meldTekst=t;meldT=1.5;$('bericht').textContent=t;$('bericht').hidden=renderer.xr.isPresenting;stand()};
+const sC=document.createElement('canvas');sC.width=1024;sC.height=256;const sT=new T.CanvasTexture(sC);sT.colorSpace=T.SRGBColorSpace;
+const sbord=new T.Mesh(new T.PlaneGeometry(4,1),new T.MeshBasicMaterial({map:sT,transparent:true}));sbord.position.set(0,3.75,-8);sbord.visible=false;scene.add(sbord);
+function stand(){const s=spel;$('bar').hidden=!s||!!paneel||renderer.xr.isPresenting;if(!s)return;const l='♥'.repeat(Math.max(0,s.levens))||'0';
+ $('score').textContent=s.score+' punten';$('golf').textContent='Golf '+s.golf;$('levens').textContent=l;$('levens').setAttribute('aria-label',s.levens+' levens');
+ if(!renderer.xr.isPresenting)return;const c=sC.getContext('2d');c.clearRect(0,0,1024,256);c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff4dc';c.font='800 76px Grandstander,Arial';c.fillText(`${s.score}    Golf ${s.golf}    ${l}`,512,70);c.fillStyle='#ffcf3f';c.font='800 100px Grandstander,Arial';if(meldT>0)c.fillText(meldTekst,512,190);sT.needsUpdate=true}
+
+/* ---------- Paneel: HTML op het scherm, bord in de bril ---------- */
+let paneel=null,plaatsOver=0,vlak=[],opKnop=-1;
+const pC=document.createElement('canvas');pC.width=pC.height=1024;const pT=new T.CanvasTexture(pC);pT.colorSpace=T.SRGBColorSpace;
+const vrP=new T.Mesh(new T.PlaneGeometry(1.15,1.15),new T.MeshBasicMaterial({map:pT,transparent:true,depthTest:false}));vrP.renderOrder=10;vrP.visible=false;scene.add(vrP);
+function toon(m){paneel=m;const el=$('paneel');el.hidden=!m||renderer.xr.isPresenting;opKnop=-1;vuurt=false;stand();if(!m){vrP.visible=false;return}$('bericht').hidden=true;
+ el.replaceChildren();const mk=(t,x)=>{const e=document.createElement(t);e.textContent=x;el.append(e);return e};mk('h1',m.titel);mk('p',m.tekst);
+ m.knoppen.forEach((k,i)=>{const b=mk('button',k.t);if(k.hoofd)b.className='hoofd';b.onclick=k.f;if(!i&&!el.hidden)b.focus({preventScroll:true})});tekenVR();if(renderer.xr.isPresenting)plaatsOver=3}
+const breek=(c,t,b)=>{const uit=[];for(const a of t.split('\n')){let r='';for(const w of a.split(' ')){const n=r?r+' '+w:w;if(c.measureText(n).width>b&&r){uit.push(r);r=w}else r=n}uit.push(r)}return uit};
+function tekenVR(){const c=pC.getContext('2d'),m=paneel;c.clearRect(0,0,1024,1024);if(!m)return;
+ const leg=teken=>{let y=44;c.textBaseline='top';const schrijf=(t,f,lh)=>{c.font=f;for(const r of breek(c,t,900)){if(teken){c.fillStyle='#241a40';c.fillText(r,60,y)}y+=lh}};schrijf(m.titel,'800 80px Grandstander,Arial',90);schrijf(m.tekst,'700 42px Nunito,Arial',54);y+=16;if(teken)vlak=[];
+  m.knoppen.forEach((k,i)=>{if(teken){vlak.push([y,y+96]);c.fillStyle=k.hoofd?(i===opKnop?'#a82a1c':'#d8412f'):(i===opKnop?'#c3a8e2':'#e6d9f2');c.fillRect(50,y,924,96);c.fillStyle=k.hoofd?'#fff':'#241a40';c.font='800 44px Nunito,Arial';c.fillText(k.t,90,y+26)}y+=112});return y+20};
+ c.textAlign='left';const h=leg(false);c.fillStyle='#fff4dc';c.fillRect(0,0,1024,Math.min(1024,h));leg(true);pT.needsUpdate=true}
+function plaatsPaneel(){const p=new T.Vector3(),d=new T.Vector3();camera.getWorldPosition(p);camera.getWorldDirection(d);d.y=0;d.normalize();vrP.position.copy(p).addScaledVector(d,1.25);vrP.position.y=p.y-.12;vrP.lookAt(p.x,vrP.position.y,p.z);vrP.visible=!!paneel}
+function menu(){opruimen();spel=null;schip.visible=true;const vr=renderer.xr.isPresenting;
+ toon({titel:'Sterrenstorm',tekst:`Het opwindspeelgoed is op hol geslagen! Schiet het weg voordat het je raket raakt. Pak gele sterren voor een schild of drie schoten tegelijk.\n${vr?'Richt met je controller en houd de trekker in. Knijp in de greep voor pauze.':matchMedia('(pointer:coarse)').matches?'Sleep met je vinger. Je raket schiet vanzelf zolang je het scherm aanraakt.':'Beweeg met de muis en houd de knop in, of gebruik de pijltjes en de spatiebalk.'}${record?`\nJe record: ${record} punten.`:''}`,
+  knoppen:[{t:'Start',hoofd:1,f:start},...(vrKan&&!vr?[{t:'Speel met de VR-bril',f:naarVR}]:[]),{t:'Naar het startscherm',f:naarStart}]})}
+function pauze(){if(!spel||paneel||spel.klaar)return;toon({titel:'Pauze',tekst:`${spel.score} punten, golf ${spel.golf}.`,knoppen:[{t:'Verder spelen',hoofd:1,f:()=>toon(null)},{t:'Stoppen',f:menu}]})}
+function naarStart(){if(self!==top)parent.postMessage('naar-startscherm','*');else location.href='../../index.html'}
+
+/* ---------- Besturing ---------- */
+let vuurt=false;const toets=new Set(),v3=new T.Vector3();
+const richt=e=>{if(!spel)return;v3.copy(plek(v3,1,0)).project(camera);spel.doel=klem((e.clientX/innerWidth*2-1)/v3.x,-UMAX,UMAX)};
+doek.addEventListener('pointerdown',e=>{if(paneel)return;vuurt=true;richt(e);try{doek.setPointerCapture(e.pointerId)}catch{}});
+doek.addEventListener('pointermove',e=>{if(!paneel&&(vuurt||e.pointerType==='mouse'))richt(e)});
+for(const n of['pointerup','pointercancel'])doek.addEventListener(n,()=>vuurt=false);
+doek.addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('keydown',e=>{if(paneel)return;if(e.key==='Escape'||e.key==='p')return pauze();if([' ','ArrowLeft','ArrowRight','a','d'].includes(e.key)){toets.add(e.key);e.preventDefault()}});
+addEventListener('keyup',e=>toets.delete(e.key));addEventListener('blur',()=>{toets.clear();vuurt=false});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauze()});$('pauze').onclick=pauze;
+
+/* ---------- VR ---------- */
+let vrKan=false,actief=null;const straal=new T.Raycaster(),m4=new T.Matrix4();
+const handen=[0,1].map(i=>{const h=renderer.xr.getController(i);scene.add(h);h.visible=false;const l=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3(0,0,-1)]),new T.LineBasicMaterial({color:'#ffcf3f',depthTest:false}));l.renderOrder=11;l.scale.z=1.2;h.add(l);h.add(new T.Mesh(B(.035,.035,.12),new T.MeshLambertMaterial({color:'#d8412f'})));
+ const o={h,l,bron:null};h.addEventListener('connected',e=>{o.bron=e.data;if(!actief||e.data.handedness==='right')actief=o});h.addEventListener('disconnected',()=>{o.bron=null;if(actief===o)actief=handen.find(q=>q.bron)||null});
+ h.addEventListener('selectstart',()=>{actief=o;if(paneel){const k=mik(o);if(k>=0)paneel.knoppen[k].f()}else vuurt=true});h.addEventListener('selectend',()=>{if(actief===o)vuurt=false});h.addEventListener('squeezestart',pauze);return o});
+function tril(k,ms){if(renderer.xr.isPresenting)try{actief?.bron?.gamepad?.hapticActuators?.[0]?.pulse(k,ms)}catch{}}
+function zetStraal(o){o.h.updateMatrixWorld();m4.extractRotation(o.h.matrixWorld);straal.ray.origin.setFromMatrixPosition(o.h.matrixWorld);straal.ray.direction.set(0,0,-1).applyMatrix4(m4)}
+function mik(o){zetStraal(o);const t=vrP.visible&&straal.intersectObject(vrP,false)[0];o.l.scale.z=t?t.distance:1.2;if(!t)return-1;const x=t.uv.x*1024,y=(1-t.uv.y)*1024;return x<50||x>974?-1:vlak.findIndex(v=>y>=v[0]&&y<=v[1])}
+async function naarVR(){try{const s=await navigator.xr.requestSession('immersive-vr',{requiredFeatures:['local-floor'],optionalFeatures:['hand-tracking']});await renderer.xr.setSession(s)}
+ catch{toon({titel:'VR kon niet starten',tekst:'Open dit spel op een eigen https-adres in de browser van de bril.',knoppen:[{t:'Terug',hoofd:1,f:menu}]})}}
+navigator.xr?.addEventListener?.('sessiongranted',()=>naarVR());
+renderer.xr.addEventListener('sessionstart',()=>{sbord.visible=true;$('bar').hidden=$('bericht').hidden=true;spel?toon(paneel):menu()});
+renderer.xr.addEventListener('sessionend',()=>{sbord.visible=vrP.visible=false;formaat();if(!spel)menu();else if(paneel)toon(paneel);else pauze()});
+
+/* ---------- Spelstap ---------- */
+function speel(dt){const s=spel;s.tik+=dt;
+ if(s.klaar&&(s.eind-=dt)<=0)return einde();
+ if(renderer.xr.isPresenting&&actief?.bron){zetStraal(actief);const o=straal.ray.origin,d=straal.ray.direction;if(d.z<-.1)s.doel=klem(o.x+d.x*(-1.6-o.z)/d.z,-UMAX,UMAX);actief.l.scale.z=1.2}
+ const r=(toets.has('ArrowRight')||toets.has('d'))-(toets.has('ArrowLeft')||toets.has('a'));if(r)s.doel=klem(s.u+r*.32,-UMAX,UMAX);
+ const oud=s.u;s.u+=(s.doel-s.u)*Math.min(1,dt*14);const vx=(s.u-oud)/dt;schip.rotation.z+=(klem(-vx*.16,-.6,.6)-schip.rotation.z)*Math.min(1,dt*10);
+ s.veilig-=dt;s.drie-=dt;s.her-=dt;
+ if(!s.klaar&&(vuurt||toets.has(' '))&&s.her<=0&&s.kogels.length<70){s.her=.19;for(const d of s.drie>0?[-1.3,0,1.3]:[0])s.kogels.push({u:s.u,v:.35,du:d});toon1(880,420,.09,.045,'square')}
+ /* golven */
+ if(s.wacht>0){s.wacht-=dt;if(s.wacht<=0)vulGolf()}else if(!s.vijanden.length&&!s.klaar){s.score+=100;volgende()}
+ const tempo=1+Math.min(1.1,(s.golf-1)*.08),zwaai=Math.sin(s.tik*.8)*.22;
+ let binnen=false;for(const e of s.vijanden){
+  if(e.wacht>0){e.wacht-=dt;e.v=9;e.m.visible=false;if(e.staat==='in')binnen=true;if(e.wacht<=0){e.m.visible=true;if(e.staat==='val')e.v=7}else continue}
+  const su=e.su+zwaai,sv=e.sv+Math.sin(s.tik*1.7+e.fase)*.05;
+  if(e.staat==='in'){binnen=true;e.t=Math.min(1,e.t+dt*tempo/e.duur);const[a,b,c]=e.pad;e.u=bez(a[0],b[0],c[0],su,e.t);e.v=bez(a[1],b[1],c[1],sv,e.t);if(e.t>=1)e.staat='rij'}
+  else if(e.staat==='rij'){e.u=su;e.v=sv}
+  else if(e.staat==='duik'){e.t+=dt*tempo/2.7;const[a,b,c,d]=e.pad;e.u=bez(a[0],b[0],c[0],d[0],e.t);e.v=bez(a[1],b[1],c[1],d[1],e.t);if(e.t>e.schot&&e.v>1.4&&!s.klaar){e.schot+=s.golf>4?.16:.3;s.vuur.push({u:e.u,v:e.v,du:klem((s.u-e.u)*.35,-.6,.6)})}if(e.t>=1){e.staat='terug';e.v=7.2}}
+  else if(e.staat==='terug'){e.u=su;e.v+=(sv-e.v)*Math.min(1,dt*2.5);if(Math.abs(e.v-sv)<.06)e.staat='rij'}
+  else{e.v-=e.snel*dt;e.u+=e.du*dt;if(e.v<-.6){e.dood=true;e.m.removeFromParent()}}
+  plek(e.m.position,e.u,e.v);e.flits=(e.flits||0)-dt;e.m.material=e.flits>0?flits:verf;
+  if(e.soort==='tol'){e.m.rotation.y+=dt*9;e.m.rotation.z=Math.sin(s.tik*3+e.fase)*.22}else if(e.soort==='komeet'){e.m.rotation.x+=dt*2;e.m.rotation.y+=dt*1.4}else{e.m.rotation.z=Math.sin(s.tik*2.4+e.fase)*.18;e.m.rotation.y=Math.sin(s.tik*1.3+e.fase)*.35}
+  if(!e.dood&&!s.klaar&&s.veilig<=0&&Math.hypot(e.u-s.u,e.v)<.33){kapot(e);geraakt()}}
+ if(!binnen&&!s.storm&&!s.klaar&&(s.duik-=dt)<=0){const vrij=s.vijanden.filter(e=>e.staat==='rij'&&!e.dood),n=Math.min(vrij.length,1+(s.golf>1)+(s.golf>4)+(s.golf>8));s.duik=vrij.length<5?.7:Math.max(.6,2.2-s.golf*.16);
+  for(let i=0;i<n;i++){const e=vrij.splice(rnd(vrij.length)|0,1)[0],k=Math.random()<.5?-1:1;e.staat='duik';e.t=0;e.schot=.28;e.pad=[[e.u,e.v],[klem(e.u+k*1.4,-2,2),e.v+.7],[klem(s.u-k*1.3,-2,2),2.2],[klem(s.u+k*.3,-UMAX,UMAX),-.7]];toon1(640,260,.5,.04,'triangle')}}
+ /* vanaf golf 2 schiet het speelgoed ook vanuit de rij */
+ if(s.golf>1&&!s.storm&&!binnen&&!s.klaar&&Math.random()<dt*Math.min(1.6,s.golf*.22)){const r=s.vijanden.filter(e=>e.staat==='rij'&&!e.dood),e=r[rnd(r.length)|0];if(e)s.vuur.push({u:e.u,v:e.v,du:klem((s.u-e.u)*.3,-.6,.6)})}
+ /* schoten */
+ for(const k of s.kogels){k.v+=8.5*dt;k.u+=k.du*dt;if(k.v>7){k.dood=1;continue}for(const e of s.vijanden)if(!e.dood&&e.m.visible&&Math.abs(e.u-k.u)<.235&&Math.abs(e.v-k.v)<.26){k.dood=1;if(--e.l<=0)kapot(e);else{e.flits=.09;toon1(520,480,.06,.07,'triangle')}break}}
+ for(const k of s.vuur){k.v-=(2.2+Math.min(1.8,s.golf*.12))*dt;k.u+=k.du*dt;if(k.v<-.6)k.dood=1;else if(!s.klaar&&s.veilig<=0&&Math.abs(k.v)<.16&&Math.abs(k.u-s.u)<.19){k.dood=1;geraakt()}}
+ for(const o of s.sterren){o.v-=1.5*dt;plek(o.m.position,o.u,o.v);o.m.rotation.y+=dt*4;if(!s.klaar&&Math.hypot(o.u-s.u,o.v)<.42){o.dood=1;s.score+=200;geluid([659,880,1175],.07);if(s.schild||s.drie<=0&&Math.random()<.55){s.drie=12;meld('Drie schoten!')}else{s.schild=true;meld('Schild!')}}if(o.v<-.6)o.dood=1;if(o.dood)o.m.removeFromParent()}
+ for(const g of s.gruis){g.t-=dt;g.p.addScaledVector(g.d,dt)}
+ s.gruis=s.gruis.filter(g=>g.t>0);for(const n of['vijanden','kogels','vuur','sterren'])s[n]=s[n].filter(o=>!o.dood)}
+function teken(){const s=spel;const zet=(m,rij,f)=>{m.count=Math.min(rij.length,m.instanceMatrix.count);for(let i=0;i<m.count;i++){f(rij[i],i);hulp.updateMatrix();m.setMatrixAt(i,hulp.matrix)}m.instanceMatrix.needsUpdate=true};hulp.rotation.set(0,0,0);
+ const lig=k=>{plek(hulp.position,k.u,k.v);hulp.scale.setScalar(1)};zet(mKogel,s?.kogels||[],lig);zet(mVuur,s?.vuur||[],lig);
+ zet(mGruis,s?.gruis||[],(g,i)=>{hulp.position.copy(g.p);hulp.scale.setScalar(Math.min(1,g.t*2.5));mGruis.setColorAt(i,g.k)});if(mGruis.instanceColor)mGruis.instanceColor.needsUpdate=true;
+ plek(schip.position,s?s.u:0,0);if(!s)schip.rotation.z=0;schild.visible=!!s?.schild;if(s)schip.visible=!s.klaar&&!(s.veilig>0&&(s.tik*8|0)%2&&!RUST)}
+
+/* ---------- Lus ---------- */
+function formaat(){if(renderer.xr.isPresenting)return;renderer.setSize(innerWidth,innerHeight,false);const a=innerWidth/innerHeight;camera.aspect=a;camera.updateProjectionMatrix();
+ /* ga net zo ver naar achteren tot het hele speelveld in beeld past */
+ const mid=new T.Vector3(0,1.25,-3.9),ri=a<.8?new T.Vector3(0,1.5,1):new T.Vector3(0,.62,1);ri.normalize();const hoek=[[-2,-.35],[2,-.35],[-2,6.1],[2,6.1]];
+ for(let d=3;d<16;d+=.1){camera.position.copy(mid).addScaledVector(ri,d);camera.lookAt(mid);camera.updateMatrixWorld();if(hoek.every(([u,v])=>{plek(v3,u,v).project(camera);return Math.abs(v3.x)<.98&&v3.y>-.95&&v3.y<.8&&v3.z<1}))break}}
+addEventListener('resize',formaat);
+let vorige=0;
+function stap(t){const dt=klem((t-vorige)/1000,.001,.05);vorige=t;if(spel&&!paneel)speel(dt);
+ if(meldT>0&&!paneel&&(meldT-=dt)<=0){$('bericht').hidden=true;stand()}
+ vlam.scale.y=1+Math.sin(t*.04)*.25;
+ if(renderer.xr.isPresenting){if(plaatsOver&&!--plaatsOver)plaatsPaneel();if(paneel){let k=-1;for(const o of handen)if(o.bron){const q=mik(o);if(q>=0)k=q}if(k!==opKnop){opKnop=k;tekenVR()}}}
+ teken();renderer.render(scene,camera)}
+window.storm={spel:()=>spel,speel,start,volgende,vulGolf,paneel:()=>paneel,vuur:b=>vuurt=b,pC,renderer,teken:()=>{teken();renderer.render(scene,camera)}};
+(async()=>{try{await Promise.race([Promise.all([document.fonts.load('800 40px Grandstander'),document.fonts.load('700 20px Nunito')]),new Promise(r=>setTimeout(r,2500))])}catch{}
+ try{vrKan=!!(await navigator.xr?.isSessionSupported('immersive-vr'))}catch{}
+ formaat();if(!renderer.xr.isPresenting)menu();renderer.setAnimationLoop(stap)})();
+}
+</script></body></html>

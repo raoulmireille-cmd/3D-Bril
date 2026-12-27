@@ -6,7 +6,7 @@
 
    link  = map van het spel, of een volledig webadres (https://...)
    kleur = kleur van de deur
-   thema = aankleding rond de deur: 'keuken' of 'gewoon'                        */
+   thema = aankleding rond de deur: 'keuken', 'ruimte' of 'gewoon'              */
 
 const SPELLEN = [
   {
@@ -16,6 +16,14 @@ const SPELLEN = [
     link: 'spellen/keukencontrole/index.html',
     kleur: '#d8351f',
     thema: 'keuken'
+  },
+  {
+    titel: 'Sterrenstorm',
+    tekst: 'Schiet het op hol geslagen speelgoed uit de ruimte en verbreek je record.',
+    info: 'Arcadespel, steeds moeilijkere golven',
+    link: 'spellen/sterrenstorm/index.html',
+    kleur: '#6a4bb0',
+    thema: 'ruimte'
   },
 ];
 
