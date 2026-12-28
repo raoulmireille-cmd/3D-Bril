@@ -70,7 +70,7 @@ let zaad=7;const rnd=()=>(zaad=zaad*16807%2147483647)/2147483647;
 
 /* ---------- Basis ---------- */
 /* Versienummer: bij elke nieuwe versie met 1 ophogen en de datum aanpassen */
-const VERSIE='Versie 9',DATUM='28 december 2026';
+const VERSIE='Versie 10',DATUM='28 december 2026';
 const scene=new T.Scene();const camera=new T.PerspectiveCamera(60,1,.05,120);camera.rotation.order='YXZ';
 /* De speler: camera en controllers samen, zodat je in de bril kunt draaien zonder je hoofd te bewegen */
 const speler=new T.Group();scene.add(speler);speler.add(camera);
@@ -262,7 +262,7 @@ function bouwZolder(){const g=zolder.g,B=2.4,D=2.3,Hk=1.15,Hn=3.2;
   raakvlak(zolder,o,d,st*.98,b*1.25,.12,0,0,0);zolder.doelen.push(d)})}
 
 /* Het beeldscherm: groen schrift, streeplijnen en een knipperende cursor */
-const PLAAT={schip:['...1...','...1...','..121..','..121..','.11111.','111.111','1..1..1'],raket:['...1...','...1...','..121..','..121..','.11111.','1.111.1','1.1.1.1'],komeet:['1....11','.1..111','..11111','...1211','..11111','.1.111.','1......'],blokken:['...11..','...11..','.1111..','.11....','.1.1111','.1.1..1','1111111']};
+const PLAAT={lampion:['..111..','.12221.','1122211','1122211','.12221.','..111..','...1...'],schip:['...1...','...1...','..121..','..121..','.11111.','111.111','1..1..1'],raket:['...1...','...1...','..121..','..121..','.11111.','1.111.1','1.1.1.1'],komeet:['1....11','.1..111','..11111','...1211','..11111','.1.111.','1......'],blokken:['...11..','...11..','.1111..','.11....','.1.1111','.1.1..1','1111111']};
 let laad=null,getoond=null,typ=0;
 function tekenScherm(t){const c=sC.getContext('2d'),G='#8dffad',L='#2c8f4c';c.fillStyle='#07180d';c.fillRect(0,0,SW,SH);c.textBaseline='top';c.textAlign='left';c.fillStyle=G;
  const d=hier===zolder?zolder.doelen[nu]:null;if(d!==getoond){getoond=d;typ=t}const n=Math.floor((t-typ)/28),knip=(t/480|0)%2;

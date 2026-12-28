@@ -7,12 +7,14 @@
    link  = map van het spel, of een ander adres op dezelfde website              */
 
 /* RETROSPELLEN: elk blok is een diskette op het bureau in de zolderkamer.
-   plaatje = tekening op het beeldscherm: 'schip', 'blokken', 'raket' of 'komeet' */
+   plaatje = tekening op het beeldscherm: 'schip', 'blokken', 'lampion', 'raket' of 'komeet' */
 const RETRO = [
   { spel: 'Sterrenstorm', soort: 'Ruimtegevecht', tekst: 'Vlieg de Reiger en houd de vijandelijke vloot tegen bij de grens.',
     link: 'spellen/sterrenstorm/index.html', kleur: '#d8412f', plaatje: 'schip' },
   { spel: 'Blokkenbak', soort: 'Puzzelspel', tekst: 'Stapel vallende blokken en maak lagen vol. Met een kleine en een grote bak.',
     link: 'spellen/blokkenbak/index.html', kleur: '#2f7de0', plaatje: 'blokken' },
+  { spel: 'Lampionvlucht', soort: 'Vliegspel', tekst: 'Vlieg door de bergkloof, houd je vlam brandend en schiet de poorten open.',
+    link: 'spellen/lampionvlucht/index.html', kleur: '#e08a2e', plaatje: 'lampion' },
 ];
 
 /* DELFLAND: elk blok is een deur in de school.
