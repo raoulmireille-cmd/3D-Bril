@@ -77,13 +77,15 @@ const mKogel=kuddel(new T.CapsuleGeometry(.022,.13,3,8).rotateX(Math.PI/2),new T
 const hulp=new T.Object3D();
 
 /* ---------- Toestand ---------- */
-let spel=null,record=0;try{record=+localStorage.getItem('sterrenstorm-record')||0}catch{}
+/* level uit het adres: #golf-5 begint later, #kometen geeft alleen kometenstormen; elk level heeft een eigen record */
+const KOMETEN=location.hash==='#kometen',BEGIN=klem(+(location.hash.match(/^#golf-(\d+)$/)||[])[1]||1,1,50),SLEUTEL='sterrenstorm-record'+(KOMETEN?'-kometen':BEGIN>1?'-golf-'+BEGIN:'');
+let spel=null,record=0;try{record=+localStorage.getItem(SLEUTEL)||0}catch{}
 const VIJAND={tol:{p:50,l:1},robot:{p:80,l:1},ring:{p:150,l:2},komeet:{p:30,l:1}};
 const nieuwObj=(geo,extra)=>{const m=new T.Mesh(geo,verf);scene.add(m);return Object.assign({m,u:0,v:9},extra)};
 const opruimen=()=>{if(spel)for(const o of[...spel.vijanden,...spel.sterren])o.m.removeFromParent()};
-function start(){opruimen();spel={score:0,levens:3,golf:0,u:0,doel:0,vijanden:[],kogels:[],vuur:[],gruis:[],sterren:[],wacht:1.4,duik:3,her:0,veilig:2,drie:0,schild:false,gedood:0,tik:0,klaar:false};
+function start(){opruimen();spel={score:0,levens:3,golf:BEGIN-1,u:0,doel:0,vijanden:[],kogels:[],vuur:[],gruis:[],sterren:[],wacht:1.4,duik:3,her:0,veilig:2,drie:0,schild:false,gedood:0,tik:0,klaar:false};
  toon(null);volgende();geluid([392,523,659,784],.09)}
-function volgende(){const s=spel;s.golf++;s.wacht=1.5;s.storm=s.golf%4===0;meld(s.storm?'Kometenstorm!':'Golf '+s.golf);s.vuur.length=0}
+function volgende(){const s=spel;s.golf++;s.wacht=1.5;s.storm=KOMETEN||s.golf%4===0;meld(KOMETEN?'Storm '+s.golf:s.storm?'Kometenstorm!':'Golf '+s.golf);s.vuur.length=0}
 function vulGolf(){const s=spel,n=s.golf;
  if(s.storm){for(let i=0;i<20+n;i++)s.vijanden.push(nieuwObj(GEO.komeet,{soort:'komeet',l:1,staat:'val',wacht:i*Math.max(.2,.42-n*.015),u:rnd(-UMAX,UMAX),v:7,snel:rnd(1.9,2.8)+n*.1,du:rnd(-.25,.25)}));return}
  const rijen=[['ring',4],['robot',n>2?8:6],['tol',8],...(n>2?[['tol',8]]:[]),...(n>5?[['robot',8]]:[])];let i=0;
@@ -102,7 +104,7 @@ function kapot(e){const s=spel;e.dood=true;e.m.removeFromParent();s.score+=VIJAN
 function geraakt(){const s=spel;if(s.veilig>0)return;
  if(s.schild){s.schild=false;s.veilig=1;toon1(700,200,.3,.12,'triangle');return meld('Schild weg')}
  s.levens--;s.veilig=2.4;s.drie=0;gruis(s.u,0,['#d8412f','#fff4dc','#f0b429'],26);toon1(220,40,.6,.2,'sawtooth');tril(.9,180);s.vuur.length=0;stand();if(s.levens<=0){s.klaar=true;s.eind=1.2;schip.visible=false}}
-function einde(){const s=spel,nieuw=s.score>record;if(nieuw){record=s.score;try{localStorage.setItem('sterrenstorm-record',record)}catch{}}geluid(nieuw?[523,659,784,1047]:[392,330,262],.13);
+function einde(){const s=spel,nieuw=s.score>record;if(nieuw){record=s.score;try{localStorage.setItem(SLEUTEL,record)}catch{}}geluid(nieuw?[523,659,784,1047]:[392,330,262],.13);
  toon({titel:nieuw?'Nieuw record!':'Raket kapot',tekst:`${s.score} punten, tot en met golf ${s.golf}.\n${nieuw?'Dit is je beste score tot nu toe.':'Je record is '+record+' punten.'}`,knoppen:[{t:'Nog een keer',hoofd:1,f:start},{t:'Terug naar het begin',f:menu}]})}
 
 /* ---------- Tekst in beeld en scorebord in de bril ---------- */
@@ -127,10 +129,10 @@ function tekenVR(){const c=pC.getContext('2d'),m=paneel;c.clearRect(0,0,1024,102
  c.textAlign='left';const h=leg(false);c.fillStyle='#fff4dc';c.fillRect(0,0,1024,Math.min(1024,h));leg(true);pT.needsUpdate=true}
 function plaatsPaneel(){const p=new T.Vector3(),d=new T.Vector3();camera.getWorldPosition(p);camera.getWorldDirection(d);d.y=0;d.normalize();vrP.position.copy(p).addScaledVector(d,1.25);vrP.position.y=p.y-.12;vrP.lookAt(p.x,vrP.position.y,p.z);vrP.visible=!!paneel}
 function menu(){opruimen();spel=null;schip.visible=true;const vr=renderer.xr.isPresenting;
- toon({titel:'Sterrenstorm',tekst:`Het opwindspeelgoed is op hol geslagen! Schiet het weg voordat het je raket raakt. Pak gele sterren voor een schild of drie schoten tegelijk.\n${vr?'Richt met je controller en houd de trekker in. Knijp in de greep voor pauze.':matchMedia('(pointer:coarse)').matches?'Sleep met je vinger. Je raket schiet vanzelf zolang je het scherm aanraakt.':'Beweeg met de muis en houd de knop in, of gebruik de pijltjes en de spatiebalk.'}${record?`\nJe record: ${record} punten.`:''}`,
-  knoppen:[{t:'Start',hoofd:1,f:start},...(vrKan&&!vr?[{t:'Speel met de VR-bril',f:naarVR}]:[]),{t:'Naar het startscherm',f:naarStart}]})}
+ toon({titel:'Sterrenstorm',tekst:`${KOMETEN?'Alleen kometenstormen, en ze worden steeds feller. Schiet of ontwijk ze.':'Het opwindspeelgoed is op hol geslagen! Schiet het weg voordat het je raket raakt.'+(BEGIN>1?' Je begint bij golf '+BEGIN+'.':'')} Pak gele sterren voor een schild of drie schoten tegelijk.\n${vr?'Richt met je controller en houd de trekker in. Knijp in de greep voor pauze.':matchMedia('(pointer:coarse)').matches?'Sleep met je vinger. Je raket schiet vanzelf zolang je het scherm aanraakt.':'Beweeg met de muis en houd de knop in, of gebruik de pijltjes en de spatiebalk.'}${record?`\nJe record: ${record} punten.`:''}`,
+  knoppen:[{t:'Start',hoofd:1,f:start},...(vrKan&&!vr?[{t:'Speel met de VR-bril',f:naarVR}]:[]),{t:'Terug naar zolder',f:naarStart}]})}
 function pauze(){if(!spel||paneel||spel.klaar)return;toon({titel:'Pauze',tekst:`${spel.score} punten, golf ${spel.golf}.`,knoppen:[{t:'Verder spelen',hoofd:1,f:()=>toon(null)},{t:'Stoppen',f:menu}]})}
-function naarStart(){if(self!==top)parent.postMessage('naar-startscherm','*');else location.href='../../index.html'}
+function naarStart(){if(self!==top)parent.postMessage('naar-startscherm','*');else location.href='../../index.html#retro'}
 
 /* ---------- Besturing ---------- */
 let vuurt=false;const toets=new Set(),v3=new T.Vector3();

@@ -191,8 +191,8 @@ function stand(){const t=spel?(spel.tijd===null?'Oefenen':klok(Math.max(0,spel.t
 function inrichten(fout){for(const p of PLEK){p.isFout=fout.has(p.id);p.klaar=false;p.vink.visible=false;leeg(p.inhoud);p.bouw(p.inhoud,p.isFout)}}
 function start(metTijd){inrichten(new Set(schud(PLEK).slice(0,AANTAL_FOUT).map(p=>p.id)));spel={tijd:metTijd?SPEELTIJD:null,score:0,gevonden:0,eersteKeer:0};piep(440,660);stand();toon(null)}
 function menu(){spel=null;stand();toon({titel:'Vind de fouten in de keuken',tekst:`Er zijn ${AANTAL_FOUT} dingen niet veilig. Kijk goed om je heen en wijs aan wat niet klopt. Kies daarna de juiste oplossing.\nAchter je hangt een spiekbriefje met de temperaturen.${renderer.xr.isPresenting?'\nLinkerjoystick: lopen. Rechterjoystick: draaien.':''}`,
-  knoppen:[{t:'Start: 4 minuten',hoofd:1,f:()=>start(true)},{t:'Oefenen zonder tijd',f:()=>start(false)},...(vrKan&&!renderer.xr.isPresenting?[{t:'Speel met de VR-bril',f:naarVR}]:[]),{t:'Naar het startscherm',f:naarStart}]})}
-function naarStart(){if(self!==top)parent.postMessage('naar-startscherm','*');else location.href='../../index.html'}
+  knoppen:[{t:'Start: 4 minuten',hoofd:1,f:()=>start(true)},{t:'Oefenen zonder tijd',f:()=>start(false)},...(vrKan&&!renderer.xr.isPresenting?[{t:'Speel met de VR-bril',f:naarVR}]:[]),{t:'Terug naar de school',f:naarStart}]})}
+function naarStart(){if(self!==top)parent.postMessage('naar-startscherm','*');else location.href='../../index.html#delfland'}
 function kies(p){if(!spel||paneel||p.klaar)return;
   if(!p.isFout){p.klaar=true;p.vink.visible=true;if(spel.tijd!==null)spel.tijd-=10;piep(220);stand();
     return toon({titel:'Dit is in orde',tekst:p.goed+(spel.tijd!==null?'\nDat kost je 10 seconden.':''),knoppen:[{t:'Verder zoeken',hoofd:1,f:verder}]})}

@@ -210,9 +210,9 @@ function tekenVR(){const c=pC.getContext('2d'),m=paneel;c.clearRect(0,0,1024,102
 function plaatsPaneel(){const p=V(),d=V();camera.getWorldPosition(p);camera.getWorldDirection(d);d.y=0;d.normalize();vrP.position.copy(p).addScaledVector(d,1.15);vrP.position.y=p.y-.12;vrP.lookAt(p.x,vrP.position.y,p.z);vrP.visible=!!paneel}
 function menu(){spel=null;tekenStapel();schim.forEach(g=>g.visible=false);const vr=renderer.xr.isPresenting,rec=['klein','groot'].filter(k=>record[k]).map(k=>`${BAK[k].naam} ${record[k]}`);
  toon({titel:'Blokkenbak',tekst:`Laat de blokken in de bak vallen en maak een laag helemaal vol. Dan verdwijnt hij. Het witte schimmetje laat zien waar je blok landt.\n${vr?'Houd de trekker in om het blok te pakken: beweeg en draai je hand. A of X laat het vallen. Sticks: links schuiven, rechts draaien. Greep: pauze.':matchMedia('(pointer:coarse)').matches?'Gebruik de knoppen onderin. Sleep over het scherm om de bak rond te draaien.':'Pijltjes: schuiven. A, S en D: draaien, kantelen en rollen. Spatie: laten vallen. Sleep met de muis om de bak rond te draaien.'}${rec.length?'\nRecords: '+rec.join(', ')+'.':''}`,
-  knoppen:[{t:'Kleine bak, 4 bij 4 (makkelijk)',hoofd:1,f:()=>start('klein')},{t:'Grote bak, 5 bij 5 (moeilijk)',f:()=>start('groot')},...(vrKan&&!vr?[{t:'Speel met de VR-bril',f:naarVR}]:[]),{t:'Naar het startscherm',f:naarStart}]})}
+  knoppen:[...[{t:'Kleine bak, 4 bij 4 (makkelijk)',f:()=>start('klein')},{t:'Grote bak, 5 bij 5 (moeilijk)',f:()=>start('groot')}].sort(()=>location.hash==='#groot'?-1:0).map((k,i)=>({...k,hoofd:!i})),...(vrKan&&!vr?[{t:'Speel met de VR-bril',f:naarVR}]:[]),{t:'Terug naar zolder',f:naarStart}]})}
 function pauze(){if(!spel||paneel||spel.klaar)return;toon({titel:'Pauze',tekst:`${spel.score} punten, niveau ${spel.niveau}.`,knoppen:[{t:'Verder spelen',hoofd:1,f:()=>toon(null)},{t:'Stoppen',f:menu}]})}
-function naarStart(){if(self!==top)parent.postMessage('naar-startscherm','*');else location.href='../../index.html'}
+function naarStart(){if(self!==top)parent.postMessage('naar-startscherm','*');else location.href='../../index.html#retro'}
 
 /* ---------- Kijkrichting en besturing op het scherm ---------- */
 let yaw=.42,hoog=.6,afst=3;const v3=V();
