@@ -6,7 +6,7 @@
 
    link  = map van het spel, of een volledig webadres (https://...)
    kleur = kleur van de deur
-   thema = aankleding rond de deur: 'keuken', 'ruimte', 'blokken' of 'gewoon'            */
+   thema = aankleding rond de deur: 'keuken', 'ruimte', 'blokken', 'zorg' of 'gewoon'    */
 
 const SPELLEN = [
   {
@@ -32,6 +32,14 @@ const SPELLEN = [
     link: 'spellen/blokkenbak/index.html',
     kleur: '#1f7681',
     thema: 'blokken'
+  },
+  {
+    titel: 'Zorg op maat',
+    tekst: 'Help meneer Van Leeuwen van zijn stoel in de rolstoel en breng hem naar de lift.',
+    info: 'Mens & Zorg, oefenen voor het cspe (bb en kb)',
+    link: 'spellen/zorg-op-maat/index.html',
+    kleur: '#1f4fbf',
+    thema: 'zorg'
   },
 ];
 
