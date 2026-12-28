@@ -7,18 +7,12 @@
    link  = map van het spel, of een ander adres op dezelfde website              */
 
 /* RETROSPELLEN: elk blok is een diskette op het bureau in de zolderkamer.
-   Wat achter # in de link staat kiest het level in het spel.                    */
+   plaatje = tekening op het beeldscherm: 'schip', 'blokken', 'raket' of 'komeet' */
 const RETRO = [
-  { spel: 'Sterrenstorm', level: 'Level 1', tekst: 'Begin bij de eerste golf op hol geslagen speelgoed.',
-    link: 'spellen/sterrenstorm/index.html', kleur: '#d8412f', plaatje: 'raket' },
-  { spel: 'Sterrenstorm', level: 'Level 2', tekst: 'Begin bij golf 5: sneller, en ze schieten terug.',
-    link: 'spellen/sterrenstorm/index.html#golf-5', kleur: '#f0b429', plaatje: 'raket' },
-  { spel: 'Sterrenstorm', level: 'Kometen', tekst: 'Alleen kometenstormen. Hoelang houd jij het vol?',
-    link: 'spellen/sterrenstorm/index.html#kometen', kleur: '#7a55c7', plaatje: 'komeet' },
-  { spel: 'Blokkenbak', level: 'Kleine bak', tekst: 'Stapel blokken en maak lagen vol. 4 bij 4, om te beginnen.',
-    link: 'spellen/blokkenbak/index.html#klein', kleur: '#2f9a8f', plaatje: 'blokken' },
-  { spel: 'Blokkenbak', level: 'Grote bak', tekst: 'Stapel blokken en maak lagen vol. 5 bij 5, voor gevorderden.',
-    link: 'spellen/blokkenbak/index.html#groot', kleur: '#2f7de0', plaatje: 'blokken' },
+  { spel: 'Sterrenstorm', soort: 'Ruimtegevecht', tekst: 'Vlieg de Reiger en houd de vijandelijke vloot tegen bij de grens.',
+    link: 'spellen/sterrenstorm/index.html', kleur: '#d8412f', plaatje: 'schip' },
+  { spel: 'Blokkenbak', soort: 'Puzzelspel', tekst: 'Stapel vallende blokken en maak lagen vol. Met een kleine en een grote bak.',
+    link: 'spellen/blokkenbak/index.html', kleur: '#2f7de0', plaatje: 'blokken' },
 ];
 
 /* DELFLAND: elk blok is een deur in de school.
