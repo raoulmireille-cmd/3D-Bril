@@ -24,7 +24,7 @@ h1{position:fixed;left:0;right:0;top:clamp(14px,3vh,28px);margin:0;padding:0 16p
 #knoppen{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:12px}
 button{min-height:48px;padding:8px 22px;border:0;border-radius:12px;background:#d9eef8;color:var(--ink);font:800 17px/1.2 Nunito,Arial,sans-serif;cursor:pointer}
 button:hover{background:#bfe2f3}
-#speel{background:var(--rood);color:#fff;min-width:130px}#speel:hover{background:#b52814}
+#speel,.deel{background:var(--rood);color:#fff;min-width:130px}#speel:hover,.deel:hover{background:#b52814}
 .pijl{padding:0;height:52px}.pijl svg{display:block;margin:auto}
 button:focus-visible{outline:4px solid #2f7de0;outline-offset:3px}
 #fout{color:#a82311;font-weight:700}
@@ -71,7 +71,7 @@ let zaad=7;const rnd=()=>(zaad=zaad*16807%2147483647)/2147483647;
 
 /* ---------- Basis ---------- */
 /* Versienummer: bij elke nieuwe versie met 1 ophogen en de datum aanpassen */
-const VERSIE='Versie 13',DATUM='29 december 2026';
+const VERSIE='Versie 15',DATUM='29 december 2026';
 const scene=new T.Scene();const camera=new T.PerspectiveCamera(60,1,.05,120);camera.rotation.order='YXZ';
 /* De speler: camera en controllers samen, zodat je in de bril kunt draaien zonder je hoofd te bewegen */
 const speler=new T.Group();scene.add(speler);speler.add(camera);
@@ -208,6 +208,8 @@ THEMA.boerderij=(g,binnen,kamer)=>{kamer.material=kamerMat('#efe3c4','#fdf6e3');
  /* strobaal met melkbus, zonnebloemen in een pot */
  const b=box(g,.62,.38,.38,'#e0b84f',-1.1,.19,.28);b.rotation.y=.12;for(const x of[-.16,.16]){const t=box(g,.03,.39,.39,'#a9783f',-1.1+x,.19,.28);t.rotation.y=.12}cyl(g,.11,.12,.3,'#b9c1c6',-1.08,.53,.28);cyl(g,.07,.11,.09,'#aab3b9',-1.08,.72,.28);cyl(g,.08,.08,.05,'#c9d1d6',-1.08,.79,.28);
  cyl(g,.17,.12,.26,'#c8693a',1.08,.13,.3);[[-.09,.85,0],[.1,1.02,.03],[.02,.68,.1]].forEach(([x,y,z])=>{cyl(g,.014,.014,y-.2,'#4e9a3c',1.08+x,y/2+.1,.3+z,6);const h=cyl(g,.13,.13,.02,'#ffc62b',1.08+x,y,.33+z,12);h.rotation.x=PI/2;const m=cyl(g,.06,.06,.035,'#6b4327',1.08+x,y,.335+z,16);m.rotation.x=PI/2})};
+/* examen 2026: de rolstoel van zorg op maat links, de verbanddoos van EHBO rechts */
+THEMA.cspe2026=(g,binnen)=>{const a=new T.Group(),b=new T.Group();THEMA.zorg(a,new T.Group());THEMA.ehbo(b,binnen);for(const m of[...a.children])if(m.position.x<0)g.add(m);for(const m of[...b.children])if(m.position.x<0){m.position.x+=2.12;g.add(m)}};
 THEMA.school=(g,binnen,kamer)=>{kamer.material=kamerMat('#cfe0dc','#f6f3e6');for(let i=0;i<3;i++){box(binnen,.28,1.5,.2,i%2?'#f0b429':'#2f7de0',-.32+i*.32,.8,-1.2);box(binnen,.03,.1,.02,'#fff',-.23+i*.32,.85,-1.09)}
  /* rugzak */
  const r=new T.Group();r.position.set(-1.1,0,.32);r.rotation.set(-.1,.25,0);g.add(r);bol(r,.27,'#f0b429',0,.32,0,.95,1.15,.68);box(r,.34,.22,.14,'#d99a14',0,.2,.16);box(r,.24,.02,.01,'#fff',0,.25,.235);box(r,.12,.05,.03,'#d99a14',0,.65,0);
@@ -399,8 +401,9 @@ function tekenKlok(){const d=new Date(),m=d.getHours()*60+d.getMinutes();if(m===
 let nu=0,yaw=0,doelYaw=0,pitch=0,doelPitch=0,bezig=false,loop=null,camT=null;
 const verh=()=>innerWidth/innerHeight,staan=new T.Vector3(),draaiNaar=v=>{const d=v-yaw;doelYaw=yaw+Math.atan2(Math.sin(d),Math.cos(d));if(RUST)yaw=doelYaw},hoekVan=d=>Math.atan2(staan.x-d.p.x,staan.z-d.p.z);
 function kies(i,draai=true){const l=hier.doelen;nu=(i+l.length)%l.length;const d=l[nu];if(draai){const h=hoekVan(d),f=hier.draai(verh());draaiNaar(h*(Math.abs(h)>.7?Math.max(f,.75):f));doelPitch=hier.pitch}
- l.forEach(q=>q.doel=q===d&&q.s?(q.soort==='deur'?.5:1):0);$('fout').hidden=true;$('titel').textContent=d.titel;$('tekst').textContent=d.tekst||'';$('info').textContent=d.info||'';$('info').hidden=!d.info;$('speel').hidden=!d.s;$('speel').textContent=d.knop}
-function zet(naam,terugNaar){const p=plekken[naam]||veld;if(hier)hier.g.visible=false;hier=p;p.g.visible=true;scene.background=new T.Color(p.lucht);scene.fog=p.mist?new T.Fog(...p.mist):null;
+ l.forEach(q=>q.doel=q===d&&q.s?(q.soort==='deur'?.5:1):0);$('fout').hidden=true;$('titel').textContent=d.titel;$('tekst').textContent=d.tekst||'';$('info').textContent=d.info||'';$('info').hidden=!d.info;$('speel').hidden=!d.s||!!d.s.delen;$('speel').textContent=d.knop;
+ document.querySelectorAll('.deel').forEach(b=>b.remove());d.s?.delen?.forEach(q=>{const b=document.createElement('button');b.className='deel';b.textContent=q.titel;b.onclick=()=>open(d,q.link);$('vr').before(b)})}
+function zet(naam,terugNaar){wegBorden();const p=plekken[naam]||veld;if(hier)hier.g.visible=false;hier=p;p.g.visible=true;scene.background=new T.Color(p.lucht);scene.fog=p.mist?new T.Fog(...p.mist):null;
  for(const q of p.doelen){q.open=0;q.doel=0}if(p===zolder)tekenScherm(performance.now());if(p===school)tekenKlok();
  document.body.dataset.plek=p.naam;$('kop').textContent=p.titel;$('uit').hidden=p===veld||renderer.xr.isPresenting;const vr=renderer.xr.isPresenting;for(const q of[veld,zolder,school,ezra])q.kop.visible=vr;if(vr)richtOver=1;
  loop=null;staan.set(...p.pos(verh()));toonVrBord(null);const l=p.doelen;let i=terugNaar??(p===zolder?0:p===school&&l.length>2&&l[1].s?1:0);kies(i);yaw=doelYaw;pitch=doelPitch;formaat();
@@ -411,11 +414,15 @@ async function reis(naam,terugNaar){bezig=true;$('kaart').hidden=true;await donk
 const naarBuiten=()=>{if(bezig||hier===veld)return;piep(523,392);reis('buiten',hier===school?1:hier===ezra?2:0)};
 
 /* ---------- Openen ---------- */
-async function open(d){if(bezig)return;if(d.soort==='uit')return naarBuiten();if(!d.s)return;if(d.soort==='disk')return laadDisk(d);
+/* Deur met meer spellen: op het scherm kies je op de kaart, in de bril op borden voor de deur */
+let borden=[];function wegBorden(){for(const q of borden){q.m.removeFromParent();q.m.traverse(o=>{if(o.isMesh&&o.material.map){o.material.map.dispose();o.material.dispose()}});q.p.hits=q.p.hits.filter(h=>h!==q.hit)}borden=[]}
+function kiesDeel(d){if(!renderer.xr.isPresenting)return document.querySelector('.deel')?.focus();const al=borden[0]?.ouder===d;wegBorden();if(al)return;piep(523,659);const n=d.s.delen.length;
+ d.s.delen.forEach((q,i)=>{const m=new T.Group();m.position.set(0,1.42+((n-1)/2-i)*.47,.8);d.g.add(m);box(m,1.36,.44,.03,'#d8351f',0,0,-.018);bord(m,1.3,.38,0,0,.001,'#ffffff','#12324a',[[q.titel,130,1],[q.tekst,62]]);const e={soort:'deel',ouder:d,link:q.link,m,p:hier};raakvlak(hier,m,e,1.36,.44,.06,0,0,0);borden.push(e)})}
+async function open(d,link){if(bezig)return;if(d.soort==='uit')return naarBuiten();if(d.soort==='deel'){link=d.link;d=d.ouder}if(!d.s)return;if(d.s.delen&&!link)return kiesDeel(d);link=link||d.s.link;wegBorden();if(d.soort==='disk')return laadDisk(d);
  bezig=true;d.doel=1.75;piep(392,523,659);const vr=renderer.xr.isPresenting;toonVrBord(null);
  if(!vr){draaiNaar(hoekVan(d));doelPitch=0;$('kaart').hidden=$('uit').hidden=true;loop={d,t:0,van:staan.clone()}}
- const f=d.s.naar||vr?null:speelveld(d.s.link);await wacht(RUST?0:650);
- if(d.s.naar)return reis(d.s.naar);await donker(true);if(vr)return void(location.href=d.s.link);
+ const f=d.s.naar||vr?null:speelveld(link);await wacht(RUST?0:650);
+ if(d.s.naar)return reis(d.s.naar);await donker(true);if(vr)return void(location.href=link);
  await f.klaar;$('wit').classList.remove('aan');f.el.style.visibility='';f.el.focus();renderer.setAnimationLoop(null);bezig=false}
 /* Het spel draait in een vlak over dit scherm, zodat je er soepel in en uit gaat */
 function speelveld(link){const el=document.createElement('iframe');el.id='speelveld';el.title='Spel';el.allow='xr-spatial-tracking; fullscreen; autoplay';el.style.visibility='hidden';const klaar=Promise.race([new Promise(r=>el.onload=()=>setTimeout(r,250)),wacht(9000)]);el.src=link;$('wit').before(el);return{el,klaar}}
@@ -443,8 +450,8 @@ let ac;const klank=(f,na,duur,vol,type)=>{try{ac??=new AudioContext();ac.resume(
 
 /* Uitlegbord in de bril, bij waar je naar wijst */
 let vrBord=null,vrVan=null;
-function toonVrBord(d){if(vrVan===d)return;vrVan=d;if(vrBord){vrBord.removeFromParent();vrBord.geometry.dispose();vrBord.material.map.dispose();vrBord.material.dispose();vrBord=null}
- if(!d||d.soort==='uit')return;const r=d.s?[[d.titel,96,1],[d.tekst,78]]:[['Hier komt een nieuw spel',100,1]];
+function toonVrBord(d){if(d?.soort==='deel')d=d.ouder;if(vrVan===d)return;vrVan=d;if(vrBord){vrBord.removeFromParent();vrBord.geometry.dispose();vrBord.material.map.dispose();vrBord.material.dispose();vrBord=null}
+ if(!d||d.soort==='uit')return;const r=d.s?[[d.titel,96,1],[d.s.delen?'Druk op de trekker en kies een opdracht':d.tekst,78]]:[['Hier komt een nieuw spel',100,1]];
  if(d.soort==='disk'){vrBord=bord(zolder.g,.9,.34,-1.0,1.72,-1.1,'#fff4dc','#241f18',r);vrBord.rotation.y=.55}else vrBord=bord(d.g,1.3,.62,...d.bord,'#ffffff','#12324a',r)}
 
 /* ---------- Muis, vinger en toetsen ---------- */
@@ -480,7 +487,7 @@ async function naarVR(stil){try{const s=await navigator.xr.requestSession('immer
  catch{if(stil!==true){$('fout').textContent='VR kon niet starten. Open dit startscherm op een eigen https-adres in de browser van de bril.';$('fout').hidden=false}}}
 $('vr').onclick=naarVR;navigator.xr?.addEventListener?.('sessiongranted',()=>naarVR(true));
 renderer.xr.addEventListener('sessionstart',()=>{richtOver=4;$('kaart').hidden=$('uit').hidden=true;veld.kop.visible=zolder.kop.visible=school.kop.visible=ezra.kop.visible=true;hier?.doelen.forEach(d=>d.doel=0)});
-renderer.xr.addEventListener('sessionend',()=>{richtOver=0;speler.position.set(0,0,0);speler.rotation.y=0;speler.updateMatrixWorld(true);toonVrBord(null);sluierDoel=0;sluier.visible=false;if(!bezig&&hier){zet(hier.naam,nu);$('kaart').hidden=false}});
+renderer.xr.addEventListener('sessionend',()=>{wegBorden();richtOver=0;speler.position.set(0,0,0);speler.rotation.y=0;speler.updateMatrixWorld(true);toonVrBord(null);sluierDoel=0;sluier.visible=false;if(!bezig&&hier){zet(hier.naam,nu);$('kaart').hidden=false}});
 
 /* ---------- Lus ---------- */
 function formaat(){if(renderer.xr.isPresenting||!hier)return;renderer.setSize(innerWidth,innerHeight,false);const v=verh();camera.aspect=v;camera.fov=v<.8?70:62;staan.set(...hier.pos(v));
@@ -492,7 +499,7 @@ function stap(t){const dt=vorige?Math.min(.05,(t-vorige)/1000):.016;vorige=t;con
  if(beweging){const b=beweging;b.t=Math.min(1,b.t+dt*1000/b.duur);b.f(b.recht?b.t:zacht(b.t));if(b.t>=1){if(beweging===b)beweging=null;b.r()}}
  if(hier===veld&&!RUST){wolken.rotation.y+=dt*.004;blaadjes(t)}if(hier===zolder&&t-schermT>70){schermT=t;tekenScherm(t)}if(hier===school)tekenKlok();
  if(vr&&richtOver&&!--richtOver)richtSpeler();if(vr&&!bezig)sticks();
- if(vr&&!bezig){let d=null;for(const o of handen){if(!o.bron)continue;const r=mik(o);o.l.scale.z=r?r.ver:4;if(r)d??=r.d}hier.doelen.forEach(q=>q.doel=q===d&&q.s?(q.soort==='deur'?.5:1):0);const j=hier.doelen.indexOf(d);if(j>=0)nu=j;toonVrBord(d)}
+ if(vr&&!bezig){let d=null;for(const o of handen){if(!o.bron)continue;const r=mik(o);o.l.scale.z=r?r.ver:4;if(r)d??=r.d}hier.doelen.forEach(q=>q.doel=(q===d||q===d?.ouder)&&q.s?(q.soort==='deur'?.5:1):0);for(const q of borden)q.m.scale.setScalar(q===d?1.07:1);const j=hier.doelen.indexOf(d);if(j>=0)nu=j;toonVrBord(d)}
  for(const d of hier.doelen){d.open=RUST?d.doel:d.open+(d.doel-d.open)*Math.min(1,dt*(d.soort==='deur'?5:9));if(d.blad)d.blad.rotation.y=d.open;else if(!bezig){d.g.position.copy(d.thuis);d.g.position.y+=d.open*.1;d.g.position.z+=d.open*.05}}
  if(vr){camera.getWorldPosition(sluier.position);const m=sluier.material;m.opacity+=klem(sluierDoel-m.opacity,-dt*2.6,dt*2.6);sluier.visible=m.opacity>.01}
  else{if(!sleep){yaw+=(doelYaw-yaw)*Math.min(1,dt*6);pitch+=(doelPitch-pitch)*Math.min(1,dt*6)}camera.position.copy(staan);

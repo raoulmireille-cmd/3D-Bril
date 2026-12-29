@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EHBO 2025: vingerbob</title>
+<meta name="claude:search" content="VR-oefening EHBO 2025 voor vmbo Zorg en Welzijn, Mens en Zorg, in de opbouw van de EHBO-opdracht van het cspe 2025. In de kas van een zorgboerderij verzorgt de leerling de snijwond van meneer Rijsdijk met een steriel kompres en een vingerbob. In een VR-bril rol je het verband met je hand over de vinger en draai je de top dicht. Ook op computer en telefoon. Simulatie, serious game.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+/* Zelfde huisstijl als de Oefenapp: kobalt, koraal, wit. Eén vast palet, het is een 3D-scène. */
+:root{color-scheme:light;--blauw:#1f4fbf;--koraal:#c93f23;--ink:#13213a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#cfe0e8;color:var(--ink);font:17px/1.45 "Atkinson Hyperlegible",Arial,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#tip,#zegt,#meld,#naam{position:fixed;left:50%;transform:translateX(-50%);max-width:min(620px,calc(100% - 24px));padding:10px 16px;border-radius:10px;pointer-events:none}
+#tip{top:12px;background:var(--blauw);color:#fff;font-weight:700}
+#zegt{top:76px;background:#fff;border:2px solid var(--ink);font-size:19px;width:max-content}
+#meld{bottom:92px;background:var(--ink);color:#fff;width:max-content}
+#naam{bottom:28px;background:var(--ink);color:#fff;white-space:nowrap;padding:8px 14px}
+#punt{position:fixed;left:50%;top:50%;width:12px;height:12px;margin:-6px;border:3px solid #fff;outline:2px solid var(--ink);border-radius:50%;pointer-events:none}
+#paneel{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(620px,100%);max-height:72%;overflow:auto;background:#fff;padding:20px 20px 22px;border-radius:14px 14px 0 0}
+@media(min-width:900px){#paneel{left:auto;right:28px;bottom:auto;top:50%;transform:translateY(-50%);width:430px;max-height:92%;border-radius:14px}}
+h1{font:800 30px/1.1 Archivo,Arial,sans-serif;margin:0 0 10px;text-wrap:balance}
+#paneel p{margin:0 0 12px;white-space:pre-line}
+#paneel ul{margin:0 0 14px;padding:0;list-style:none}#paneel li{margin-bottom:8px;padding-left:26px;text-indent:-26px;white-space:pre-line}
+button{display:block;width:100%;min-height:48px;margin-top:10px;padding:10px 16px;border:2px solid var(--blauw);border-radius:10px;background:#fff;color:var(--ink);font:700 17px/1.3 "Atkinson Hyperlegible",Arial,sans-serif;text-align:left;cursor:pointer}
+button:hover,button.aan{background:#e3ebfb}button.hoofd{background:var(--blauw);color:#fff}button.hoofd:hover{background:#173d96}
+button:focus-visible{outline:4px solid var(--koraal);outline-offset:2px}
+[hidden]{display:none!important}
+</style></head><body>
+<div id="tip" hidden></div><div id="zegt" aria-live="polite" hidden></div><div id="meld" role="status" hidden></div><div id="naam" hidden></div><div id="punt" hidden></div>
+<section id="paneel" role="dialog" aria-live="polite"><h1>EHBO 2025: vingerbob</h1><p>De ruimte wordt geladen.</p></section>
+<script src="../../three.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),T=THREE,V=(x,y,z)=>new T.Vector3(x,y,z),PI=Math.PI,klem=(v,a,b)=>Math.max(a,Math.min(b,v)),draai=a=>Math.atan2(Math.sin(a),Math.cos(a));
+
+/* =====================================================================
+   INHOUD: alle teksten. Bij elke keuze is de eerste optie de beste.
+   ===================================================================== */
+const TEKST={
+ casus:'Meneer Rijsdijk is vrijwilliger bij zorgboerderij De Molenhoeve. Bij het snoeien in de kas heeft hij in zijn linkerwijsvinger gesneden. De wond is al schoongespoeld, drooggedept en ontsmet.\nJij loopt hier stage. In dit spel heet je Sam.',
+ taken:['Stel meneer gerust en verleen eerste hulp.','Verzorg de wond met een kompres en een vingerbob.','Geef daarna antwoord op de examinator.'],
+ /* uit elk groepje krijgt de leerling één vraag. bb krijgt één groepje, kb twee */
+ mondeling:{
+  bb:[[{q:'Waarom leg je iemand in de stabiele zijligging?',o:['Zo blijft de luchtweg vrij','Zo krijgt iemand het minder koud','Zo stopt een bloeding sneller'],e:'De tong zakt niet in de keel en vocht kan uit de mond lopen. Je doet dit als iemand bewusteloos is en normaal ademt.'},
+   {q:'Wanneer gebruik je de noodvervoersgreep van Rautek?',o:['Als iemand snel weg moet van een gevaarlijke plek','Als iemand een verstuikte pols heeft','Als iemand zelf goed kan lopen'],e:'Met deze greep versleep je iemand die niet zelf kan lopen, bijvoorbeeld bij brand.'}]],
+  kb:[[{q:'Wanneer geef je buikstoten?',o:['Bij een ernstige verslikking','Bij een lichte verslikking, als iemand nog goed hoest','Bij buikpijn'],e:'Bij een ernstige verslikking kan iemand niet meer hoesten, praten of ademen. Geef eerst stoten op de rug.'},
+   {q:'Waarom leg je iemand in de stabiele zijligging?',o:['Zo blijft de luchtweg vrij','Zo krijgt iemand het minder koud','Zo stopt een bloeding sneller'],e:'De tong zakt niet in de keel en vocht kan uit de mond lopen. Je doet dit als iemand bewusteloos is en normaal ademt.'}],
+   [{q:'Waarvoor gebruik je een snelverband?',o:['Om een bloedende wond snel en schoon af te dekken','Om een verstuikte enkel te koelen','Om een splinter weg te halen'],e:'Een snelverband is een steriel kompres met een zwachtel eraan vast. Je kunt er ook druk mee geven.'}]]},
+ waarom:[
+  {q:'Waarom moet de ring af?',o:['De vinger kan dik worden en dan knelt de ring','Een ring maakt het verband lelijk','Anders raakt meneer de ring kwijt'],e:'Een ring om een dikke vinger knelt het bloed af. Daarna krijg je hem bijna niet meer af.'},
+  {q:'Waarom draai je de vingerbob bij de top?',o:['Dan is de top dicht en schuift het verband niet weg','Dan zit het verband strakker om de wond','Dan is het verband korter'],e:'Door de draai sluit je het verband bij de vingertop. Daarna gaat de tweede laag eroverheen.'},
+  {q:'Waarom pak je het kompres alleen bij de hoekjes vast?',o:['Er mogen geen ziektekiemen in de wond komen','Dan kreukt het kompres niet','Dat is sneller'],e:'Het midden komt op de wond en moet steriel blijven.'},
+  {q:'De vinger klopt en wordt blauw. Wat is er aan de hand?',o:['Het verband zit te strak','Het verband zit te los','Dat hoort bij een snijwond'],e:'Het verband knelt de bloedsomloop af. Haal het eraf en leg een nieuw verband aan.'}]
+};
+
+/* ---------- Bouwstenen ---------- */
+const mats={},mat=c=>mats[c]??=new T.MeshLambertMaterial({color:c});
+const add=(g,geo,c,x,y,z)=>{const m=new T.Mesh(geo,mat(c));m.position.set(x,y,z);g.add(m);return m};
+const box=(g,w,h,d,c,x,y,z)=>add(g,new T.BoxGeometry(w,h,d),c,x,y,z);
+const cyl=(g,r1,r2,h,c,x,y,z,n=18)=>add(g,new T.CylinderGeometry(r1,r2,h,n),c,x,y,z);
+const bol=(g,r,c,x,y,z,sx=1,sy=1,sz=1)=>{const m=add(g,new T.SphereGeometry(r,18,12),c,x,y,z);m.scale.set(sx,sy,sz);return m};
+const cap=(g,r,l,c,x,y,z)=>add(g,new T.CapsuleGeometry(r,l,5,14),c,x,y,z);
+const buis=(g,r,c,...p)=>add(g,new T.TubeGeometry(new T.CatmullRomCurve3(p.map(a=>V(...a)),false,'catmullrom',.12),p.length*6,r,8),c,0,0,0);
+const groep=(o,x=0,y=0,z=0)=>{const g=new T.Group();g.position.set(x,y,z);o.add(g);return g};
+const doekTex=(w,h,teken)=>{const c=document.createElement('canvas');c.width=w;c.height=h;teken(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t};
+const breek=(c,t,b)=>{const uit=[];for(const al of t.split('\n')){let r='';for(const w of al.split(' ')){const n=r?r+' '+w:w;if(c.measureText(n).width>b&&r){uit.push(r);r=w}else r=n}uit.push(r)}return uit};
+const bord=(g,regels,w,h,x,y,z,bg='#fff',fg='#13213a')=>{const W=512,H=Math.round(W*h/w),t=doekTex(W,H,c=>{c.fillStyle=bg;c.fillRect(0,0,W,H);c.fillStyle=fg;c.textAlign='center';c.textBaseline='middle';const rh=H/(regels.length+.3);let s=rh*.8;c.font=`800 ${s}px Archivo,Arial`;const b=Math.max(...regels.map(r=>c.measureText(r).width));if(b>W*.9)c.font=`800 ${s*W*.9/b}px Archivo,Arial`;regels.forEach((r,i)=>c.fillText(r,W/2,rh*(i+.68)))});
+ const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:t}));m.position.set(x,y,z);g.add(m);return m};
+const schaduwT=doekTex(128,128,c=>{const g=c.createRadialGradient(64,64,8,64,64,64);g.addColorStop(0,'rgba(40,24,10,.42)');g.addColorStop(1,'rgba(40,24,10,0)');c.fillStyle=g;c.fillRect(0,0,128,128)}),schaduwM=new T.MeshBasicMaterial({map:schaduwT,transparent:true,depthWrite:false});
+const schaduw=(g,w,d,x=0,z=0)=>{const m=new T.Mesh(new T.PlaneGeometry(w,d),schaduwM);m.rotation.x=-PI/2;m.position.set(x,.008,z);g.add(m)};
+
+/* ---------- Scène ---------- */
+const scene=new T.Scene();scene.background=new T.Color('#cfe0e8');
+const camera=new T.PerspectiveCamera(66,1,.05,40);camera.rotation.order='YXZ';
+const speler=new T.Group();speler.add(camera);scene.add(speler);
+const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local-floor');
+document.body.prepend(renderer.domElement);const doek=renderer.domElement;
+scene.add(new T.HemisphereLight('#ffffff','#efe2cf',2.35));const zon=new T.DirectionalLight('#fff0d4',1.7);zon.position.set(-2,5,-3);scene.add(zon);const zon2=new T.DirectionalLight('#ffffff',.5);zon2.position.set(3,3,4);scene.add(zon2);
+
+/* ---------- De kas van de zorgboerderij (tafel rechts, wastafel links) ---------- */
+const vast=new T.Group(),H=2.15,NOK=3.0,BX=2.7,BZ=2.3,HOUT='#c08a54',GROEN='#12805c',ALU='#f2f5f3',STEEN='#b9694a';
+const vlak2=(teken,w,h,rx,ry,x,y,z)=>{const t=doekTex(512,512,teken);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshLambertMaterial({map:t}));m.position.set(x,y,z);m.rotation.x=-PI/2;scene.add(m);return m};
+vlak2(c=>{c.fillStyle='#c9bba6';c.fillRect(0,0,512,512);const k=['#ddd0bc','#d6c8b2','#e2d6c4','#d9ccb8'];for(let y=0;y<4;y++)for(let x=-1;x<3;x++){c.fillStyle=k[(y*3+x+9)%4];c.fillRect(x*256+(y%2)*128+3,y*128+3,250,122)}},2*BX,2*BZ,4.5,4,0,0,0);
+/* buiten: weiland en een rondom geschilderd uitzicht */
+{const m=new T.Mesh(new T.CircleGeometry(16,40),new T.MeshBasicMaterial({color:'#8dbd6e'}));m.rotation.x=-PI/2;m.position.y=-.06;scene.add(m);
+ const t=doekTex(2048,512,c=>{const g=c.createLinearGradient(0,0,0,330);g.addColorStop(0,'#7dbde8');g.addColorStop(1,'#e8f5fa');c.fillStyle=g;c.fillRect(0,0,2048,512);c.fillStyle='#fff';for(let i=0;i<16;i++){const x=i*131%2048,y=60+i*53%130;for(const[a,b,r]of[[0,0,30],[34,-10,24],[66,2,28]]){c.beginPath();c.ellipse(x+a,y+b,r*1.4,r*.7,0,0,7);c.fill()}}
+  c.fillStyle='#a9c98a';c.beginPath();c.moveTo(0,350);for(let x=0;x<=2048;x+=32)c.lineTo(x,330+Math.sin(x/2048*2*PI*3)*16);c.lineTo(2048,512);c.lineTo(0,512);c.fill();c.fillStyle='#8dbd6e';c.fillRect(0,362,2048,150);
+  for(let i=0;i<22;i++){const x=(i*97+40)%2048,r=20+i*7%16;c.fillStyle='#6b4a2e';c.fillRect(x-4,340,8,34);c.fillStyle=['#5b8f49','#4f8241','#6ea256'][i%3];c.beginPath();c.arc(x,326,r,0,7);c.arc(x-r*.6,338,r*.7,0,7);c.arc(x+r*.6,338,r*.7,0,7);c.fill()}
+  for(const x of[480,1500]){c.fillStyle='#b5402c';c.fillRect(x,290,150,86);c.fillStyle='#5a3a2a';c.beginPath();c.moveTo(x-12,294);c.lineTo(x+28,246);c.lineTo(x+122,246);c.lineTo(x+162,294);c.fill();c.fillStyle='#fff';c.fillRect(x+52,322,46,54);c.fillStyle='#8e3020';c.fillRect(x+57,327,36,49)}
+  c.fillStyle='#efe6d4';for(let x=0;x<2048;x+=46)c.fillRect(x,378,6,34);c.fillRect(0,386,2048,5);c.fillRect(0,400,2048,5);
+  for(const[x,y]of[[760,440],[830,456],[1160,436],[1240,452],[260,446]]){c.fillStyle='#6b5a4a';for(const p of[-14,-7,8,14])c.fillRect(x+p,y+4,4,18);c.fillStyle='#fbf7ee';c.beginPath();c.ellipse(x,y,22,12,0,0,7);c.fill();c.beginPath();c.ellipse(x+24,y-12,10,7,.4,0,7);c.fill()}});
+ t.wrapS=T.RepeatWrapping;const c=new T.Mesh(new T.CylinderGeometry(15,15,9,40,1,true),new T.MeshBasicMaterial({map:t,side:T.BackSide}));c.position.y=2.5;scene.add(c);const k=new T.Mesh(new T.CircleGeometry(15.2,30),new T.MeshBasicMaterial({color:'#7dbde8'}));k.rotation.x=PI/2;k.position.y=6.9;scene.add(k)}
+/* wand: lage stenen muur met ramen erboven */
+const wand=(l,x,z,h)=>{const g=groep(scene,x,0,z);g.rotation.y=h;const v=groep(vast,x,0,z);v.rotation.y=h;box(v,l,.62,.1,STEEN,0,.31,-.03);for(let i=0;i<3;i++)box(v,l,.012,.004,'#d9a084',0,.155+i*.155,.022);box(v,l,.05,.2,ALU,0,.645,0);box(v,l,.07,.07,ALU,0,H,0);box(v,l,.035,.04,ALU,0,1.45,0);const n=Math.round(l/.9);for(let i=0;i<=n;i++)box(v,.045,H-.62,.05,ALU,-l/2+l*i/n,.62+(H-.62)/2,0);return[g,v]};
+const [wA,vA]=wand(2*BX,0,-BZ,0),[wV,vV]=wand(2*BX,0,BZ,PI),[wL,vL]=wand(2*BZ,-BX,0,PI/2),[wR,vR]=wand(2*BZ,BX,0,-PI/2);
+/* schuin glazen dak */
+{const l=Math.hypot(BX,NOK-H),a=Math.atan2(NOK-H,BX);for(let i=0;i<=5;i++){const z=-BZ+i*2*BZ/5;for(const s of[-1,1]){const b=box(vast,l,.05,.045,ALU,s*BX/2,(H+NOK)/2,z);b.rotation.z=-s*a}}box(vast,.09,.09,2*BZ,ALU,0,NOK,0);for(const s of[-1,1])for(const k of[.36,.68])box(vast,.03,.03,2*BZ,ALU,s*BX*(1-k),H+(NOK-H)*k,0);for(const z of[-BZ,BZ])for(const x of[-1.35,0,1.35])box(vast,.045,(NOK-H)*(1-Math.abs(x)/BX),.045,ALU,x,H+(NOK-H)*(1-Math.abs(x)/BX)/2,z);
+ /* glans op het glas */const gl=new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.2,depthWrite:false});for(const[x,z,h]of[[-1.8,-BZ,0],[.2,-BZ,0],[2,-BZ,0],[-BX,-1,PI/2],[-BX,1.4,PI/2],[BX,-.6,-PI/2],[BX,1.3,-PI/2]]){const g=groep(scene,x,1.6,z);g.rotation.y=h;for(const[dx,b]of[[0,.1],[.16,.04]]){const m=new T.Mesh(new T.PlaneGeometry(b,.95),gl);m.position.set(dx,0,.03);m.rotation.z=-.5;g.add(m)}}}
+/* druivenrank langs de nok: hier was meneer aan het snoeien */
+{buis(vast,.02,'#7a5636',[-.9,.0,-2.1],[-.95,1.2,-2.12],[-.7,2.3,-1.9],[-.2,2.78,-1.2],[.1,2.8,.2],[-.1,2.78,1.8]);for(let i=0;i<34;i++){const k=i/33,x=-.35+Math.sin(i*2.3)*.42+k*.3,z=-2+k*3.8,y=2.62-Math.abs(x)*.2+Math.sin(i*1.7)*.05,b=bol(vast,.1,['#5ba85c','#3f8a4b','#79b95c'][i%3],x,y,z,1.1,.28,1);b.rotation.set(Math.sin(i)*.5,i,Math.cos(i)*.5)}
+ for(const[x,z]of[[-.5,-1.55],[.35,-1.0],[-.3,.7],[.4,1.25]])for(let i=0;i<14;i++){const r=.05*(1-i/16);bol(vast,.021,i%3?'#6b3a86':'#82509c',x+Math.sin(i*2.4)*r,2.48-i*.013,z+Math.cos(i*2.4)*r)}}
+/* kweektafels met planten achter en opzij */
+const pot=(x,y,z,s=1,k='#c56a3f')=>{cyl(vast,.075*s,.055*s,.13*s,k,x,y+.065*s,z,14);cyl(vast,.08*s,.08*s,.025*s,k,x,y+.125*s,z,14)};
+const struik=(x,y,z,s,k)=>{pot(x,y,z,s);for(let i=0;i<7;i++){const a=i*2.4,b=bol(vast,.07*s,i%2?'#3f8a4b':'#5ba85c',x+Math.sin(a)*.05*s,y+(.2+i%3*.05)*s,z+Math.cos(a)*.05*s,.5,1.3,.5);b.rotation.set(Math.cos(a)*.5,0,-Math.sin(a)*.5)}if(k)for(let i=0;i<4;i++)bol(vast,.027*s,k,x+Math.sin(i*1.9)*.075*s,y+(.24+i*.035)*s,z+Math.cos(i*1.9)*.075*s)};
+const bank=(x,z,w,d,y=.74)=>{box(vast,w,.05,d,HOUT,x,y-.025,z);box(vast,w-.1,.03,d-.1,'#a87746',x,.24,z);for(const a of[-1,1])for(const b of[-1,1])box(vast,.055,y-.05,.055,'#a87746',x+a*(w/2-.05),(y-.05)/2,z+b*(d/2-.05));schaduw(scene,w*1.25,d*1.5,x,z)};
+bank(1.75,-1.95,1.7,.5);[['#d9482b',1.15],['#ffcb3d',1.55],['#d9482b',1.95],['#e58aa8',2.38]].forEach(([k,x])=>struik(x,.74,-1.95,1.15,k));for(let i=0;i<4;i++)pot(1.2+i*.32,.255,-1.95,.95);
+bank(2.38,1.15,.52,1.7);for(let i=0;i<3;i++){box(vast,.4,.06,.42,'#3b4a44',2.38,.77,.6+i*.53);for(let a=0;a<3;a++)for(let b=0;b<3;b++){bol(vast,.024,'#7cc05a',2.26+a*.12,.82,.47+i*.53+b*.13,1.3,.7,1);bol(vast,.02,'#5ba85c',2.27+a*.12,.835,.48+i*.53+b*.13,.7,1,1.3)}}
+{const g=groep(vast,-2.2,0,1.6);cyl(g,.14,.16,.3,'#1f4fbf',0,.15,0,20);buis(g,.022,'#1f4fbf',[.12,.08,0],[.28,.24,0],[.36,.36,0]);cyl(g,.05,.03,.05,'#d7dfe3',.38,.38,0).rotation.z=-.8;const h=add(g,new T.TorusGeometry(.12,.014,8,20,PI),'#1f4fbf',-.02,.28,0);h.rotation.y=0;schaduw(scene,.6,.6,-2.2,1.6)}
+/* tomatenplanten langs de achterwand */
+for(const x of[-2.3,-1.75,-1.2]){box(vast,.36,.26,.36,HOUT,x,.13,-1.98);cyl(vast,.012,.012,1.7,'#a87746',x,1.05,-1.98,8);for(let i=0;i<14;i++){const a=i*2.4,b=bol(vast,.085,i%2?'#3f8a4b':'#5ba85c',x+Math.sin(a)*.1,.42+i*.1,-1.98+Math.cos(a)*.09,1.2,.35,.8);b.rotation.set(Math.sin(a)*.5,a,.3)}for(let i=0;i<6;i++)bol(vast,.036,i%3?'#d9482b':'#e8923a',x+Math.sin(i*1.9+1)*.12,.55+i*.18,-1.88+Math.cos(i*1.9)*.05)}
+/* borden en deur */
+{const g=groep(wA,.62,1.62,.09);box(g,.62,.62,.02,'#0c6a4b',0,0,-.012);const t=doekTex(256,256,c=>{c.fillStyle=GROEN;c.fillRect(0,0,256,256);c.fillStyle='#fff';c.fillRect(104,34,48,140);c.fillRect(58,80,140,48);c.textAlign='center';c.font='800 50px Archivo,Arial';c.fillText('EHBO',128,232)});add(g,new T.PlaneGeometry(.58,.58),'#fff',0,0,.002).material=new T.MeshBasicMaterial({map:t})}
+{const g=groep(wV,-1.35,1.7,.09);box(g,1.2,.36,.02,HOUT,0,0,-.012);bord(g,['Ernstig? Bel 112'],1.14,.3,0,0,.002,'#d9482b','#fff')}
+{box(vV,1.0,2.05,.06,GROEN,1.1,1.03,.05);box(vV,.78,1.0,.02,'#cfe8f2',1.1,1.42,.085);box(vV,.04,1.0,.03,GROEN,1.1,1.42,.09);for(const s of[-1,1])box(vV,.08,2.15,.1,ALU,1.1+s*.54,1.08,.04);cyl(vV,.02,.02,.16,'#d7dfe3',.72,.92,.11).rotation.z=PI/2;const g=groep(wV,1.1,.62,.09);bord(g,['De Molenhoeve'],.8,.16,0,0,0,'#fff')}
+/* wastafel met zeep, handschoenen en papieren doekjes */
+{const v=groep(vL,-.35,0,0);box(v,1.5,.06,.55,'#e7edef',0,.88,.28);box(v,1.46,.8,.5,'#4f87a0',0,.45,.26);for(const s of[-1,1]){box(v,.7,.7,.02,'#5b95ae',s*.36,.46,.52);box(v,.2,.025,.03,'#fff',s*.36,.75,.54)}box(v,1.5,.9,.03,'#fbfdfc',0,1.36,.03);box(v,.5,.02,.34,'#a9bcc2',.35,.915,.27);cyl(v,.016,.016,.26,'#8b989b',.35,1.04,.08);cyl(v,.014,.014,.16,'#8b989b',.35,1.16,.15).rotation.x=1.57;
+ box(v,.13,.24,.1,'#fff',.62,1.42,.08);box(v,.08,.03,.06,'#1f4fbf',.62,1.285,.11);box(v,.3,.15,.12,'#1f4fbf',-.4,1.42,.09);box(v,.13,.05,.02,'#8fc3f0',-.4,1.42,.155);box(v,.28,.3,.12,'#e8eeee',.12,1.5,.09);box(v,.2,.1,.01,'#fff',.12,1.32,.1);
+ const g=groep(wL,-.35,0,0);bord(g,['Zeep'],.12,.06,.62,1.46,.135,'#1f4fbf','#fff');bord(g,['Handschoenen'],.28,.06,-.4,1.53,.155,'#fff')}
+/* stoelen en werktafel */
+const stoel=(x,z,h,k)=>{const g=groep(vast,x,0,z);g.rotation.y=h;box(g,.48,.06,.46,k,0,.445,0);for(let i=0;i<4;i++)box(g,.09,.46,.03,k,-.165+i*.11,.76,-.23);box(g,.48,.06,.04,k,0,.98,-.23);for(const a of[-1,1])for(const b of[-1,1])box(g,.045,.44,.045,k,a*.2,.22,b*.19);schaduw(scene,.85,.85,x,z)};
+const M0={x:0,z:-.75};stoel(M0.x,M0.z,0,'#3f7fa6');stoel(1.75,1.7,-2.4,'#d08a3c');
+const TA={x:1.2,z:-.62,y:.76};box(vast,.94,.05,.88,HOUT,TA.x,TA.y-.025,TA.z);for(const a of[-1,1])for(const b of[-1,1])box(vast,.055,.72,.055,'#a87746',TA.x+a*.4,.36,TA.z+b*.37);schaduw(scene,1.4,1.3,TA.x,TA.z);
+/* snoeischaar achter op de tafel */
+{const g=groep(vast,TA.x+.36,TA.y+.012,TA.z+.32);g.rotation.y=.7;for(const s of[-1,1]){const h=box(g,.014,.014,.1,'#d9482b',s*.016,0,.05);h.rotation.y=s*.2;const b=box(g,.012,.006,.07,'#c9d3d8',-s*.006,0,-.03);b.rotation.y=s*.14}}
+/* verbanddoos: open koffer achter op de tafel */
+{const g=groep(vast,TA.x,TA.y,TA.z-.24);box(g,.72,.02,.3,GROEN,0,.01,0);for(const s of[-1,1])box(g,.02,.09,.3,GROEN,s*.36,.05,0);box(g,.74,.09,.02,GROEN,0,.05,-.15);box(g,.74,.05,.02,GROEN,0,.03,.15);const d=box(g,.74,.34,.03,GROEN,0,.22,-.2);d.rotation.x=-.22;const k=groep(scene,TA.x,TA.y+.23,TA.z-.422);k.rotation.x=-.22;const t=doekTex(128,128,c=>{c.fillStyle='#fff';c.fillRect(48,18,32,92);c.fillRect(18,48,92,32)});add(k,new T.PlaneGeometry(.2,.2),'#fff',0,0,0).material=new T.MeshBasicMaterial({map:t,transparent:true})}
+/* pedaalemmer */
+const BAK={x:-.62,z:-1.75};{const g=groep(vast,BAK.x,0,BAK.z);cyl(g,.17,.15,.5,'#b9c5cd',0,.27,0,26);cyl(g,.18,.18,.03,'#2b3a4d',0,.53,0,26);box(g,.12,.03,.1,'#2b3a4d',0,.03,.18);schaduw(scene,.7,.7,BAK.x,BAK.z)}
+/* vaste onderdelen samenvoegen per kleur: scheelt veel rekenwerk in de bril */
+const voegSamen=wortel=>{wortel.updateMatrixWorld(true);const inv=wortel.matrixWorld.clone().invert(),per=new Map(),weg=[];wortel.traverse(o=>{if(o.isMesh&&o.material.isMeshLambertMaterial&&!o.material.map){(per.get(o.material)||per.set(o.material,[]).get(o.material)).push(o);weg.push(o)}});
+ for(const[m,l]of per){const p=[],n=[];for(const o of l){const g=(o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone()).applyMatrix4(inv.clone().multiply(o.matrixWorld));p.push(g.attributes.position.array);n.push(g.attributes.normal.array)}
+  const plak=a=>{const u=new Float32Array(a.reduce((s,x)=>s+x.length,0));let i=0;for(const x of a){u.set(x,i);i+=x.length}return u},g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(plak(p),3));g.setAttribute('normal',new T.BufferAttribute(plak(n),3));wortel.add(new T.Mesh(g,m))}
+ weg.forEach(o=>o.removeFromParent())};
+scene.add(vast);voegSamen(vast);
+
+/* ---------- Meneer Rijsdijk (nulpunt bij zijn voeten, kijkt naar +z) ----------
+   Het model is gespiegeld (scale.x=-1): de arm die links staat in de code is zijn linkerarm. */
+const man=new T.Group();man.scale.x=-1;scene.add(man);const HUID='#e0a988',BROEK='#3f6b4f',JAS='#c2513a',GRIJS='#d9dcdc',STRO='#e3c06a',L=.44,AL=.29;
+const benen=[-1,1].map(s=>{const g=groep(man,s*.1,.46,0),o=groep(g);cap(o,.074,.34,BROEK,0,L/2,0);cap(man,.056,.3,BROEK,s*.1,.29,0);cyl(man,.066,.06,.2,'#2f4a38',s*.1,.14,-.005);box(man,.1,.07,.26,'#2f4a38',s*.1,.045,.045);bol(man,.054,'#2f4a38',s*.1,.055,.16,.95,.8,1);return o});
+const heup=groep(man),romp=groep(heup);bol(heup,.172,BROEK,0,.02,0,1.1,.8,.95);
+const ruit=doekTex(128,128,c=>{c.fillStyle='#c2513a';c.fillRect(0,0,128,128);c.fillStyle='rgba(60,20,20,.35)';for(let i=0;i<4;i++){c.fillRect(i*32,0,12,128);c.fillRect(0,i*32,128,12)}c.fillStyle='rgba(255,240,220,.35)';for(let i=0;i<4;i++){c.fillRect(i*32+20,0,3,128);c.fillRect(0,i*32+20,128,3)}}),ruitM=new T.MeshLambertMaterial({map:ruit});
+const rompM=[];{const m=cap(romp,.17,.25,JAS,0,.29,0);m.scale.set(1.1,1,.86);m.material=ruitM;rompM.push(m);/* tuinbroek */const s=add(romp,new T.CapsuleGeometry(.177,.13,5,22),BROEK,0,.17,.006);s.scale.set(1.09,1,.88);const b=box(romp,.2,.17,.02,BROEK,0,.36,.142);b.rotation.x=-.06;box(romp,.1,.07,.012,'#4c7d5e',0,.36,.156);for(const k of[-1,1]){const r=box(romp,.034,.2,.012,BROEK,k*.09,.47,.118);r.rotation.x=-.4;bol(romp,.013,'#ffcb3d',k*.085,.425,.15)}}
+const hoofdM=groep(romp,0,.62,.01);cyl(romp,.052,.062,.1,HUID,0,.55,.005);
+bol(hoofdM,.114,HUID,0,.1,0,.93,1.12,.98);bol(hoofdM,.117,GRIJS,0,.115,-.03,.98,.95,.93);bol(hoofdM,.075,GRIJS,0,.035,.052,1.05,.72,.75);
+/* strohoed */
+cyl(hoofdM,.2,.205,.014,STRO,0,.185,-.005,30).rotation.x=-.07;cyl(hoofdM,.085,.112,.1,STRO,0,.235,-.008,26).rotation.x=-.07;cyl(hoofdM,.111,.114,.026,'#1f4fbf',0,.203,-.006,26).rotation.x=-.07;
+bol(hoofdM,.024,'#d58f70',0,.088,.114,.95,1.05,1.1);for(const s of[-1,1]){bol(hoofdM,.026,HUID,s*.107,.085,0,.5,1,.8);bol(hoofdM,.019,'#fff',s*.042,.118,.093,1,.9,.6);bol(hoofdM,.0115,'#3a5f86',s*.042,.118,.106,1,1,.6);const w=box(hoofdM,.044,.012,.012,GRIJS,s*.043,.152,.103);w.rotation.z=-s*.06;bol(hoofdM,.022,'#e39a80',s*.062,.074,.088,1,.7,.4)}
+bol(hoofdM,.032,GRIJS,-.021,.062,.11,1,.4,.5);bol(hoofdM,.032,GRIJS,.021,.062,.11,1,.4,.5);
+const mond=bol(hoofdM,.021,'#93413a',0,.034,.11,1.05,.35,.5),leden=[-1,1].map(s=>{const l=bol(hoofdM,.021,HUID,s*.042,.12,.094,1,1,.62);l.visible=false;return l});
+schaduw(man,.7,.7,0,-.1);
+
+/* Armen. De onderarm met de gewonde vinger heeft een eigen groep: nul bij de pols, +y richting de elleboog. */
+const lid=(r,l,c)=>{const m=cap(man,r,l-r,c,0,0,0);m.material=ruitM;m.userData.l=l;return m};
+const bovenR=lid(.054,.27,JAS),bovenL=lid(.054,.27,JAS),onderL=lid(.044,.25,JAS),handL=bol(man,.046,HUID,0,0,0,.8,1.1,.8);
+const arm=groep(man);cyl(arm,.045,.03,AL,HUID,0,AL/2,0,22);bol(arm,.031,HUID,0,0,0);{const m=cyl(arm,.056,.05,.17,JAS,0,AL-.065,0,22);m.material=ruitM;bol(arm,.054,JAS,0,AL+.02,0).material=ruitM;add(arm,new T.TorusGeometry(.049,.007,8,24),'#a8402c',0,AL-.148,0).rotation.x=PI/2}
+/* hand: wijsvinger gestrekt, de andere vingers gebogen */
+const hand=groep(arm);hand.scale.setScalar(1.25);bol(hand,.04,HUID,0,-.042,-.002,.98,1.12,.6);
+for(let i=0;i<3;i++){const x=-.028+i*.0172;bol(hand,.0112,HUID,x,-.083,.003);cap(hand,.0098,.02,HUID,x,-.094,-.013).rotation.x=.9;cap(hand,.0092,.022,HUID,x,-.079,-.03)}
+{const d=cap(hand,.0118,.034,HUID,.043,-.043,-.012);d.rotation.set(.35,0,.35);bol(hand,.0115,HUID,.032,-.072,-.028)}
+/* vinger: nul bij de knokkel, +y naar de top, +z naar de helper */
+const FL=.1,vinger=groep(hand,.0262,-.076,.002);vinger.rotation.z=PI;vinger.rotation.y=0;const straalV=y=>.0122-.0021*klem(y/FL,0,1);
+bol(vinger,.0132,HUID,0,0,0);cyl(vinger,.0101,.0122,FL-.01,HUID,0,(FL-.01)/2,0,20);bol(vinger,.0102,HUID,0,FL-.0102,0);for(const y of[.036,.068]){bol(vinger,straalV(y)+.0006,HUID,0,y,0,1,.55,1);for(const k of[-.0022,.0022]){const r=box(vinger,.011,.0006,.0006,'#c98d6d',0,y+k,straalV(y)+.0002)}}
+{const n=bol(vinger,.0072,'#f6d9cc',0,.0895,.0062,.86,1.05,.62)}
+const WY=.0535,wond=groep(vinger,0,WY,0);{const g=wond;for(let i=0;i<7;i++){const k=(i-3)*.0021;bol(g,.0014,'#b3202a',k,k*.55,straalV(WY)*Math.cos(k*60)-.0002,1.1,.9,.6)}bol(g,.0042,'#e8a08a',0,0,straalV(WY)-.0028,1.9,1.2,1)}
+const ringV=add(vinger,new T.TorusGeometry(.0128,.0021,8,28),'#e6b422',0,.0165,0);ringV.rotation.x=PI/2;
+const verband=groep(vinger);
+let sta=1;const A=new T.Vector3(),B2=new T.Vector3(),OP=V(0,1,0),tussen=(m,a,b)=>{m.position.copy(a).add(b).multiplyScalar(.5);const d=b.clone().sub(a),l=d.length();m.quaternion.setFromUnitVectors(OP,d.normalize());m.scale.set(1,l/m.userData.l,1)};
+/* [pols, elleboog] zittend en staand, gezien vanuit zijn voeten */
+const PZ=[V(-.17,1.05,-.05),V(-.385,.93,-.21)],PS=[V(-.02,1.2,.27),V(-.27,1.12,.13)];let steunt=1;
+const houding=()=>{const h=(1-sta)*PI/2,buig=Math.sin(sta*PI)*.5;benen.forEach(o=>o.rotation.x=-h);heup.position.set(0,.46+L*Math.cos(h),-L*Math.sin(h));romp.rotation.x=buig+.02;hoofdM.rotation.x=-buig*.6;man.updateMatrixWorld(true);
+ const w=PZ[0].clone().lerp(PS[0],sta),e=PZ[1].clone().lerp(PS[1],sta),as=e.clone().sub(w).normalize(),sr=man.worldToLocal(romp.localToWorld(V(-.222,.45,0))),sl=man.worldToLocal(romp.localToWorld(V(.215,.45,0)));
+ tussen(bovenR,sr,e);arm.position.copy(w);/* +y langs de arm, +z (de wond) naar de helper en iets omhoog */
+ const z=V(.25,.45,1);z.addScaledVector(as,-z.dot(as)).normalize();const x=as.clone().cross(z);arm.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x,as,z));
+ const opWond=w.clone().lerp(e,.12).addScaledVector(z,-.05),schoot=V(.13,.46+L*Math.cos(h)*1+.1,-.12-.05*(1-sta)),hl=schoot.lerp(opWond,steunt),m=sl.clone().add(hl).multiplyScalar(.5),d=sl.distanceTo(hl),k=Math.sqrt(Math.max(0,.0676-d*d/4));m.addScaledVector(V(.45,-.85,.1).normalize(),k);tussen(bovenL,sl,m);tussen(onderL,m,hl);handL.position.copy(hl);man.updateMatrixWorld(true)};
+
+/* ---------- Kompres en vingerbob op de vinger ---------- */
+const weefsel=(k,n=6)=>{const t=doekTex(64,64,c=>{c.fillStyle=k;c.fillRect(0,0,64,64);c.strokeStyle='rgba(110,90,60,.2)';c.lineWidth=2;for(let i=0;i<8;i++){c.beginPath();c.moveTo(i*8,0);c.lineTo(i*8+4,32);c.lineTo(i*8,64);c.stroke()}});t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(n,3);return new T.MeshLambertMaterial({map:t,side:T.DoubleSide})};
+const TOP=FL+.0025,LM=TOP-.008,BOBM=weefsel('#fbf3e2',5),BOBM2=weefsel('#fffaf0',5),RAND='#ecdcb8';
+const koker=(r,m)=>{const g=new T.CylinderGeometry(r*.94,r,1,24,1,true);g.translate(0,-.5,0);const o=new T.Mesh(g,m);o.position.y=TOP-.006;verband.add(o);return o},rol=(R,r)=>{const o=add(verband,new T.TorusGeometry(R,r,10,28),RAND,0,TOP,0);o.rotation.x=PI/2;return o};
+const kompresV=groep(verband,0,.058,0);{const m=new T.Mesh(new T.CylinderGeometry(.0136,.0142,.05,22,1,true),weefsel('#ffffff',4));kompresV.add(m);const f=box(kompresV,.013,.05,.0012,'#ffffff',.008,0,-.0128);f.rotation.y=-.5}
+const laag1=koker(.0162,BOBM),kap1=bol(verband,.0153,'#fbf3e2',0,TOP-.008,0,1,.75,1),rolA=rol(.0172,.0043),rolB=rol(.0112,.0046),knoop=groep(verband,0,TOP+.0035,0);
+{const c=add(knoop,new T.ConeGeometry(.0115,.013,18),'#f4e8cd',0,0,0);for(let i=0;i<5;i++){const s=box(knoop,.0012,.012,.0012,'#d9c69a',Math.sin(i*1.257)*.0068,-.0005,Math.cos(i*1.257)*.0068);s.rotation.y=i*1.257;s.rotateX(-.55);s.rotateZ(.5)}}
+const laag2=koker(.019,BOBM2),kap2=bol(verband,.018,'#fffaf0',0,TOP-.004,0,1,.72,1),rolC=rol(.02,.0043);
+/* p1 en p2: hoe ver elk rolletje is afgerold, 0 = top en 1 = onder aan de vinger */
+function zetBob(){const s=S||{},op=!!s.bobOp,p1=s.p1||0,p2=s.p2||0,twee=s.fase==='rol2'||s.fase==='klaar',y=p=>TOP-.004-LM*p;kompresV.visible=!!s.kompresOp;laag1.visible=kap1.visible=op;laag1.scale.y=Math.max(.004,LM*p1);rolA.visible=op;rolA.position.y=y(p1);const af1=p1>.97;rolA.scale.set(1,1,af1?.55:1);
+ rolB.visible=op&&!twee;rolB.position.y=TOP+.003;knoop.visible=op&&twee&&!!s.gedraaid&&p2<.02;laag2.visible=kap2.visible=op&&twee&&p2>=.02;laag2.scale.y=Math.max(.004,LM*p2);rolC.visible=op&&twee;rolC.position.y=p2<.02?TOP+.002:y(p2);rolC.scale.set(p2<.02?.62:1,p2<.02?.62:1,p2>.97?.5:1)}
+let W=null;/* bezig met rollen: {hoek, as, som, bijTop} voor de hand in de bril */
+
+/* ---------- Losse spullen ---------- */
+const spul={},maak={
+ gaas(g){box(g,.1,.008,.1,'#eef3f5',0,.006,0);box(g,.07,.004,.07,'#ffffff',0,.011,0);box(g,.102,.009,.016,'#1f4fbf',0,.006,-.038)},
+ bob(g){cyl(g,.024,.024,.03,'#fbf3e2',0,.017,0,22);for(const s of[0,1]){const r=add(g,new T.TorusGeometry(.024-.007*s,.0075,10,26),RAND,0,.012+s*.024,0);r.rotation.x=PI/2}},
+ snel(g){box(g,.1,.03,.075,'#eef3f5',0,.018,0);box(g,.102,.031,.02,'#d9482b',0,.018,0)},
+ ideaal(g){const c=cyl(g,.034,.034,.08,'#f3e3c3',0,.035,0,24);c.rotation.z=PI/2;for(const s of[-1,1]){const e=cyl(g,.012,.012,.082,'#d8c08d',0,.035,0,14);e.rotation.z=PI/2}},
+ watten(g){cyl(g,.045,.045,.012,'#8fc3f0',0,.008,0,22);for(let i=0;i<7;i++)bol(g,.024,'#ffffff',Math.sin(i*2.4)*.024,.026+i%2*.012,Math.cos(i*2.4)*.024,1.1,.9,1.1)},
+ ring(g){const r=add(g,new T.TorusGeometry(.013,.0024,8,26),'#e6b422',0,.003,0);r.rotation.x=PI/2},
+ afval(g){box(g,.09,.01,.06,'#dfe8eb',0,.01,0).rotation.y=.4;box(g,.05,.012,.05,'#1f4fbf',.03,.014,.02).rotation.y=-.5;bol(g,.03,'#fdfdfb',-.03,.026,0,1.2,.8,1);bol(g,.009,'#c2333b',-.03,.047,.005,1.2,.5,1)}};
+const NAAM={gaas:'Steriel kompres',bob:'Vingerbob',snel:'Snelverband',ideaal:'Ideaalzwachtel',watten:'Watten'};
+[['snel',-.24,-.24],['gaas',0,-.24],['watten',.24,-.24],['ideaal',-.22,.08],['bob',.1,.08]].forEach(([id,x,z])=>{const g=groep(scene,TA.x+x,TA.y+(z<0?.02:0),TA.z+z);maak[id](g);const l=groep(g,0,.03,.08);l.rotation.x=-.75;bord(l,[NAAM[id]],.2,.044,0,0,0,'#fff');spul[id]=g});
+/* de ring van meneer op een schoteltje */
+const schotel=groep(scene,TA.x-.33,TA.y,TA.z+.32);cyl(schotel,.05,.035,.012,'#8fc3f0',0,.006,0,24);const ringL=groep(schotel,0,.012,0);maak.ring(ringL);
+/* afval: het gaasje waarmee de wond is schoongemaakt en de verpakkingen */
+const troep=[groep(scene,TA.x-.14,TA.y,TA.z+.33),groep(scene,TA.x+.05,TA.y,TA.z+.32),groep(scene,TA.x+.24,TA.y,TA.z+.2)];
+{const p=bol(troep[0],.034,'#fdfdfb',0,.018,0,1.3,.55,1);bol(troep[0],.012,'#c2333b',0,.034,0,1.3,.35,1)}
+box(troep[1],.1,.005,.075,'#eef3f5',0,.005,0).rotation.y=.4;box(troep[1],.05,.01,.02,'#1f4fbf',.02,.008,.01).rotation.y=.8;
+box(troep[2],.075,.005,.06,'#f3ead6',0,.005,0).rotation.y=-.5;box(troep[2],.03,.009,.05,'#12805c',-.01,.007,0).rotation.y=-.3;
+/* het geopende kompres hangt groot voor je: pak je een hoekje of het midden? */
+const kaart=groep(scene,.5,1.28,-.16);kaart.rotation.y=-.45;{const m=box(kaart,.2,.2,.004,'#dfe8eb',0,0,-.012);m.rotation.z=.1;const n=new T.Mesh(new T.PlaneGeometry(.15,.15),weefsel('#ffffff'));n.position.z=.007;kaart.add(n);box(kaart,.15,.15,.01,'#ffffff',0,0,0);for(const a of[-1,1])for(const b of[-1,1])box(kaart,.03,.03,.003,'#cfdcf7',a*.06,b*.06,.0075)}
+
+const ring=new T.Mesh(new T.TorusGeometry(.03,.0014,8,40),new T.MeshBasicMaterial({color:'#1f4fbf'}));ring.rotation.x=PI/2;vinger.add(ring);
+const pijl=new T.Group();{const m=new T.MeshBasicMaterial({color:'#d9482b'}),k=new T.Mesh(new T.ConeGeometry(.05,.09,20),m),s=new T.Mesh(new T.CylinderGeometry(.018,.018,.09,12),m);k.rotation.x=PI;s.position.y=.08;pijl.add(k,s)}scene.add(pijl);
+const stip=new T.Mesh(new T.RingGeometry(.14,.2,28),new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.9}));stip.rotation.x=-PI/2;stip.visible=false;scene.add(stip);
+
+/* ---------- Geluid en stem ---------- */
+let ac;const piep=(...tonen)=>{try{ac??=new AudioContext();ac.resume();tonen.forEach((f,i)=>{const o=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime+i*.11;o.frequency.value=f;o.type='triangle';v.gain.setValueAtTime(.11,t);v.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(v).connect(ac.destination);o.start(t);o.stop(t+.2)})}catch{}};
+let praatTot=0;const spreek=t=>{praatTot=performance.now()+Math.min(6000,600+t.length*55);try{const st=speechSynthesis.getVoices().find(v=>v.lang.toLowerCase().startsWith('nl'));speechSynthesis.cancel();if(!st)return;const u=new SpeechSynthesisUtterance(t);u.voice=st;u.lang=st.lang;u.rate=.92;u.pitch=.75;speechSynthesis.speak(u)}catch{}};
+
+/* ---------- Paneel: HTML op het scherm, bord in de bril ---------- */
+let paneel=null,plaatsOver=0,opKnop=-1,vlak=[];
+const vr=()=>renderer.xr.isPresenting;
+const doekVlak=(w,h,mw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(new T.PlaneGeometry(mw,mw*h/w),new T.MeshBasicMaterial({map:t,transparent:true,depthTest:false}));m.renderOrder=10;m.visible=false;return{c,t,m,x:c.getContext('2d')}};
+const P=doekVlak(1024,1024,.95),B=doekVlak(1024,320,1.0),PO=doekVlak(768,300,.26),ML=doekVlak(1024,200,.8);
+speler.add(P.m,ML.m);scene.add(B.m);
+const vrTekst=(d,t,bg,fg,px)=>{const{c,x}=d;x.clearRect(0,0,c.width,c.height);if(!t){d.t.needsUpdate=true;return}let s=px,r;do{x.font=`700 ${s}px "Atkinson Hyperlegible",Arial`;r=breek(x,t,c.width-90);s-=3}while(r.length*s*1.28>c.height-50&&s>20);const lh=(s+3)*1.25,h=r.length*lh+44,y=(c.height-h)/2;x.fillStyle=bg;x.beginPath();x.roundRect(4,y,c.width-8,h,26);x.fill();x.fillStyle=fg;x.textAlign='center';x.textBaseline='middle';r.forEach((q,i)=>x.fillText(q,c.width/2,y+22+lh*(i+.52)));d.t.needsUpdate=true};
+function toon(m){paneel=m;const el=$('paneel');el.hidden=!m||vr();opKnop=-1;kader.visible=stip.visible=false;$('naam').hidden=true;hud();if(!vr())formaat();if(m){meldTot=0;ML.m.visible=false;$('meld').hidden=true}
+ if(!m){P.m.visible=false;return}
+ if(m.kijk&&!vr())kijkNaar(m.kijk);
+ el.replaceChildren();const mk=(t,x)=>{const e=document.createElement(t);e.textContent=x;el.append(e);return e};
+ mk('h1',m.titel);if(m.tekst)mk('p',m.tekst);if(m.lijst?.length){const u=document.createElement('ul');for(const r of m.lijst){const l=document.createElement('li');l.textContent=r;u.append(l)}el.append(u)}
+ m.knoppen.forEach((k,i)=>{const b=mk('button',(k.aan===undefined?'':k.aan?'✓ ':'+ ')+k.t);b.className=k.hoofd?'hoofd':k.aan?'aan':'';if(k.aan!==undefined)b.setAttribute('aria-pressed',k.aan);b.onclick=()=>k.f();if(i===(m.focus||0)&&!el.hidden)b.focus({preventScroll:true})});el.scrollTop=0;
+ tekenVR();if(vr()&&!(m.blijf&&P.m.visible)){P.m.visible=false;plaatsOver=2}}
+function tekenVR(){const c=P.x,m=paneel;c.clearRect(0,0,1024,1024);if(!m)return;c.textAlign='left';c.textBaseline='top';
+ const leg=(teken,s)=>{let y=44;const schrijf=(t,f,lh)=>{c.font=f;for(const r of breek(c,t,900)){if(teken){c.fillStyle='#13213a';c.fillText(r,62,y)}y+=lh}};
+  schrijf(m.titel,`800 ${66*s}px Archivo,Arial`,74*s);y+=14*s;if(m.tekst){schrijf(m.tekst,`400 ${44*s}px "Atkinson Hyperlegible",Arial`,55*s);y+=6*s}for(const r of m.lijst||[]){schrijf(r,`400 ${37*s}px "Atkinson Hyperlegible",Arial`,46*s);y+=8*s}y+=12*s;if(teken)vlak=[];
+  m.knoppen.forEach((k,i)=>{c.font=`700 ${44*s}px "Atkinson Hyperlegible",Arial`;const rs=breek(c,(k.aan===undefined?'':k.aan?'✓ ':'+ ')+k.t,830),h=rs.length*52*s+38*s;if(teken){vlak.push([y,y+h]);const op=i===opKnop;c.fillStyle=k.hoofd?(op?'#c93f23':'#1f4fbf'):op?'#ffcb3d':k.aan?'#b9ccf5':'#e6edfb';c.beginPath();c.roundRect(50,y,924,h,16);c.fill();c.fillStyle=k.hoofd?'#fff':'#13213a';rs.forEach((r,j)=>c.fillText(r,92,y+21*s+j*52*s))}y+=h+16*s});return y+24};
+ let s=1;while(leg(false,s)>1024&&s>.4)s-=.04;const h=Math.min(1024,leg(false,s));c.fillStyle='#fff';c.beginPath();c.roundRect(0,0,1024,h,30);c.fill();leg(true,s);P.t.needsUpdate=true}
+/* in de bril komt het bord iets rechts van je kijkrichting, zodat je meneer blijft zien */
+function plaatsPaneel(){const p=V(),d=V();camera.getWorldPosition(p);camera.getWorldDirection(d);d.y=0;d.normalize();if(paneel?.kijk){const k=V();paneel.kijk.getWorldPosition(k);k.sub(p).setY(0);if(k.length()<3&&k.normalize().dot(d)>.2)d.copy(k);d.applyAxisAngle(V(0,1,0),-.47);/* nooit te ver opzij van je blik */const r=V();camera.getWorldDirection(r);r.y=0;r.normalize();if(d.angleTo(r)>.37&&r.x*d.z-r.z*d.x>0)d.copy(r).applyAxisAngle(V(0,1,0),-.37)}P.m.scale.setScalar(paneel?.kijk?.85:1);
+ P.m.position.copy(p).addScaledVector(d,1.15);P.m.position.y=p.y-.14;const y=P.m.position.y;speler.worldToLocal(P.m.position);P.m.lookAt(p.x,y,p.z);P.m.visible=!!paneel}
+let zegTot=0,zegT='';
+function zeg(t){zegT=t;zegTot=t?performance.now()+2600+t.length*55:0;if(t)spreek(t.replace(/…/g,', '));vrTekst(B,t,'#ffffff','#13213a',64);hud()}
+let meldTot=0;function meld(t,kort){$('meld').textContent=t;$('meld').hidden=vr();meldTot=performance.now()+(kort||3600);vrTekst(ML,t,'#13213a','#ffffff',58);if(vr()){const d=V();camera.getWorldDirection(d);const p=V();camera.getWorldPosition(p);d.y=0;d.normalize();ML.m.position.copy(p).addScaledVector(d,1.3);ML.m.position.y=p.y-.52;const y=ML.m.position.y;speler.worldToLocal(ML.m.position);ML.m.lookAt(p.x,y,p.z);ML.m.visible=true}}
+
+/* ---------- Spelstand ---------- */
+let S=null,NIVEAU='kb',HULP=true,vrKan=false,bezig=0;
+const schud=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+/* fase: begin, kompres (open verpakking), tussen (kompres zit erom), rol1, rol2, klaar */
+const nieuw=()=>({fase:'begin',hand:'',groet:0,gebeurd:0,gerust:0,pijn:0,vertel:0,zitVraag:0,zeep:0,hs:0,hygVoor:0,kijk:0,ringAf:0,ringVraag:0,ringMee:0,kompresOp:0,bobOp:0,p1:0,p2:0,gedraaid:0,goed:0,dag:0,afval:0,mond:0,waarom:0,f:{},r:{}});
+const anim=[];const beweeg=(duur,f,klaar)=>{bezig++;anim.push({t:0,duur,f,klaar})};
+const zacht=k=>k*k*(3-2*k);
+function reset(){S=null;W=null;anim.length=0;bezig=0;man.position.set(M0.x,0,M0.z+L);sta=1;steunt=1;ring.visible=kaart.visible=false;wond.visible=ringV.visible=true;ringV.position.y=.0165;ringL.visible=false;for(const k in spul)spul[k].visible=true;troep.forEach((g,i)=>g.visible=!i);zetBob();houding();pak('');handschoenen(false);zeg('')}
+const handDing={};for(const k of['bob','ring','afval']){handDing[k]=new T.Group();maak[k](handDing[k])}handDing.kompres=new T.Group();box(handDing.kompres,.075,.004,.075,'#ffffff',0,0,0);
+let houder=null;/* de controller waarmee je iets pakte */
+function pak(w){if(S)S.hand=w;for(const k in handDing)handDing[k].removeFromParent();const g=handDing[w];if(!g)return;if(vr()){const h=houder?.bron?houder:handen.find(o=>o.bron?.handedness==='right')||handen.find(o=>o.bron);(h?.h||camera).add(g);g.position.set(0,-.01,-.085);g.scale.setScalar(1)}else{camera.add(g);g.position.set(.2,-.2,-.45)}}
+function zetSpeler(x,z,yw,direct){speler.position.set(x,0,z);if(vr()&&direct){speler.rotation.y=yw;camera.position.set(0,1.6,0);camera.rotation.set(0,0,0)}else if(vr()){const d=V();camera.getWorldDirection(d);speler.rotation.y+=draai(yw-Math.atan2(-d.x,-d.z));speler.updateMatrixWorld(true);const h=V();camera.getWorldPosition(h);speler.position.x+=x-h.x;speler.position.z+=z-h.z}else{speler.rotation.y=0;yaw=yw;pitch=-.12}speler.updateMatrixWorld(true)}
+
+/* ---------- Startscherm ---------- */
+function menu(){reset();zetSpeler(-.35,1.05,-.12);
+ toon({titel:'EHBO 2025: vingerbob',tekst:'Oefen de EHBO-opdracht in de opbouw van het cspe 2025. Je verbindt de vinger van meneer Rijsdijk. Dit is eigen oefenmateriaal, geen examen van het CvTE.\nIn welke leerweg zit je?',knoppen:[{t:'Basis (bb)',f:()=>{NIVEAU='bb';kiesHulp()}},{t:'Kader (kb), met waarom-vragen',f:()=>{NIVEAU='kb';kiesHulp()}},...(vrKan&&!vr()?[{t:'Zet eerst de VR-bril aan',hoofd:1,f:naarVR}]:[]),{t:'Terug naar de school',f:naarStart}]})}
+function naarStart(){if(self!==top)parent.postMessage('naar-startscherm','*');else location.href='../../index.html#delfland'}
+function kiesHulp(){toon({titel:'De casus',tekst:TEKST.casus,lijst:TEKST.taken.map((t,i)=>`${i+1}. ${t}`),knoppen:[{t:'Oefenen met hulp en tips',hoofd:1,f:()=>{HULP=true;bediening()}},{t:'Proefexamen, zonder hulp',f:()=>{HULP=false;bediening()}},{t:'Terug',f:menu}]})}
+function bediening(){const t=vr()?'Lopen: linkerjoystick, of wijs de vloer aan en druk op de trekker.\nDraaien: rechterjoystick.\nPakken en praten: wijs aan en druk op de trekker.\nRollen: schuif met je hand langs de vinger, van de top naar beneden.\nDicht draaien: houd je hand bij de top en draai je pols.':'Lopen: tik of klik op de vloer.\nRondkijken: sleep over het scherm.\nPakken en praten: tik op een voorwerp of op meneer.\nRollen: tik op de vinger. Tot waar je tikt, rolt het verband af.\nDicht draaien: tik op de top van de vinger.';
+ toon({titel:'Zo werkt het',tekst:t,knoppen:[{t:'Naar meneer Rijsdijk',hoofd:1,f:start}]})}
+function start(){reset();S=nieuw();zetSpeler(-1.0,1.45,-.55);piep(440,660);toon(null);meld(HULP?'Meneer staat bij de tafel. Kijk rustig rond.':'Het proefexamen begint. Succes!')}
+
+/* ---------- Gesprek ---------- */
+let nuTip='';
+const tip=t=>{if(HULP)meld('Tip: '+t,6500)};
+function vraag(titel,tekst,opties){const t=nuTip;nuTip='';toon({titel,tekst:(t?`Tip: ${t}\n`:'')+tekst,kijk:hoofdM,knoppen:schud(opties).map(o=>({t:o[0],f:()=>{const goed=o===opties[0];piep(...(HULP?goed?[523,659]:[300,240]:[480]));if(HULP&&!goed&&o[2])nuTip=o[2];o[1]()}}))})}
+const klaarPraat=t=>{toon(null);if(t)zeg(t);if(nuTip){meld('Tip: '+nuTip,6500);nuTip=''}};
+const citaat=t=>{spreek(t.replace(/…/g,', '));return`Meneer zegt: “${t}”`};
+const GEBEURD='Ik was de druivenrank aan het snoeien en toen schoot de schaar uit.';
+function begroet(){vraag('Je staat bij meneer','Hij houdt zijn hand vast en kijkt geschrokken. Wat zeg je?',[
+  ['Goedemiddag meneer Rijsdijk, ik ben Sam. Rustig maar, ik ga u helpen. Wat is er gebeurd?',()=>{S.groet=S.gebeurd=1;schrik(GEBEURD)}],
+  ['Goedemiddag meneer Rijsdijk, ik ben Sam. Ik pak meteen een verband.',()=>{S.groet=1;schrik('Dag Sam … gelukkig.')},'vraag ook altijd wat er is gebeurd.'],
+  ['Oei, dat ziet er eng uit! Hoe komt dat nou?',()=>{S.f.paniek=S.gebeurd=1;schrik(GEBEURD)},'blijf rustig. Als jij schrikt, schrikt meneer nog meer.']])}
+function schrik(eerst){S.gesproken=1;vraag('Meneer is geschrokken',citaat(eerst+' Ik sta er nog van te trillen …'),[
+  ['Dat snap ik, dat is schrikken. Ik blijf bij u en we doen het rustig aan.',()=>{S.gerust=1;klaarPraat('Dank je … dat helpt al.')}],
+  ['Het is maar een sneetje.',()=>klaarPraat('Nou … het deed anders goed zeer.'),'neem zijn schrik serieus en stel hem gerust.'],
+  ['Dan had u beter moeten opletten.',()=>{S.f.bot=1;klaarPraat('Pardon?')},'geef geen verwijten. Stel meneer gerust.']])}
+function vertel(){vraag('Wat ga je doen?','Hoe leg je het uit aan meneer?',[
+  ['Ik leg een schoon kompres op de wond. Daarna komt er een vingerbob omheen, dat is een verbandje voor uw vinger.',()=>{S.vertel=1;klaarPraat('Duidelijk. Ga je gang.')}],
+  ['Ik ga even iets om uw vinger doen.',()=>klaarPraat('Iets? … Nou, vooruit.'),'vertel precies welke handelingen je gaat doen.'],
+  ['Dat ziet u vanzelf wel.',()=>{S.f.bot=1;klaarPraat('Hm … daar word ik niet rustig van.')},'vertel rustig wat je gaat doen. Dat geeft vertrouwen.']])}
+function overRing(eerst,klaar){vraag('De ring van meneer',eerst?citaat(eerst):'Meneer draagt een ring aan de gewonde vinger. Wat doe je?',[
+  ['“Wilt u uw ring afdoen? Uw vinger kan dik worden.”',()=>{S.ringVraag=S.f.ringLaat?0:1;ringEraf('Natuurlijk. Leg hem maar op het schoteltje.',klaar)}],
+  ['Ik trek de ring van zijn vinger, zonder iets te zeggen',()=>{S.f.ringZelf=1;ringEraf('Hé! Dat is mijn trouwring!',klaar)},'vraag altijd eerst of de ring af mag.'],
+  ...(eerst?[]:[['Ik laat de ring gewoon zitten',()=>{S.f.ringBlijft=1;klaarPraat()},'een ring kan gaan knellen als de vinger dik wordt. Vraag of hij af mag.']])])}
+function ringEraf(t,klaar){S.ringAf=1;toon(null);beweeg(.9,k=>{ringV.position.y=.0165+.115*zacht(k)},()=>{ringV.visible=false;ringL.visible=true;piep(700,900);klaarPraat(t);klaar?.()})}
+const verder=t=>{klaarPraat(t);if(W)naarArm()};
+function pijn(){S.pijnGehad=1;vraag('Meneer heeft pijn',citaat('Au … het klopt zo in mijn vinger.'),[
+  ['Dat is vervelend. U doet het goed, we zijn bijna klaar.',()=>{S.pijn=1;verder('Oké … ik haal even diep adem.')}],
+  ['Even doorbijten.',()=>verder('Hm …'),'toon begrip en stel hem gerust.'],
+  ['U moet uw hand wel stilhouden!',()=>{S.f.bot=1;verder('Ja, ja … sorry.')},'blijf vriendelijk en stel hem gerust.']])}
+function dag(){vraag('Afscheid','Wat zeg je tegen meneer?',[
+  ['Doe het rustig aan vandaag. Beterschap, meneer Rijsdijk!',()=>{S.dag=1;naSpel()}],
+  ['Klaar. Doei!',()=>naSpel()],['U kunt weer aan het werk.',()=>naSpel()]])}
+function geefRing(){S.ringMee=1;pak('');ringV.visible=false;klaarPraat('O ja, mijn trouwring! Ik doe hem in mijn borstzak. Dank je.')}
+function bijHeer(){if(!S.gesproken)return begroet();if(S.hand==='ring')return geefRing();const k=[],r=S.fase==='klaar';
+ if(!S.gebeurd)k.push({t:'Vraag: “Wat is er gebeurd?”',f:()=>{S.gebeurd=1;klaarPraat(GEBEURD)}});
+ if(sta===1)k.push({t:'Vraag: “Wilt u gaan zitten?”',f:()=>{S.zitVraag=1;toon(null);gaZitten('Ja, graag … mijn benen trillen.')}});
+ if(!S.vertelGehad&&!r)k.push({t:'Vertel wat je gaat doen',f:()=>{S.vertelGehad=1;vertel()}});
+ if(!S.ringAf&&!r)k.push({t:'Iets met de ring van meneer',f:()=>overRing()});
+ if(S.fase==='rol2')k.push({t:'De vingerbob zit erom. Ik ben klaar met rollen',f:()=>{klaarPraat();bobKlaar()}});
+ if(r&&!S.goed)k.push({t:'Vraag: “Is alles naar wens? Zit de vingerbob goed?”',f:()=>{S.goed=1;klaarPraat(S.r.netjes?'Ja, hij zit lekker. Ik kan mijn vinger nog goed bewegen.':'Hm … ik denk dat hij er zo weer afglijdt.')}});
+ if(r&&S.ringAf&&!S.ringMee)k.push({t:'Zeg: “Vergeet uw ring niet.”',f:()=>{S.ringMee=1;ringL.visible=false;klaarPraat('O ja, mijn trouwring! Ik doe hem in mijn borstzak.')}});
+ if(r)k.push({t:'Afscheid nemen. Je bent klaar',f:dag});
+ if(!k.length)return zeg('Ik zit goed, hoor. Ga maar door.');
+ toon({titel:'Wat zeg je?',tekst:sta===1?'Meneer staat bij de tafel.':'Meneer zit op de stoel.',kijk:hoofdM,knoppen:[...schud(k),{t:'Nu even niets zeggen',f:()=>klaarPraat()}]})}
+function gaZitten(t,klaar){beweeg(1.8,k=>{sta=1-zacht(k);houding()},()=>{sta=0;houding();if(t)zeg(t);klaar?.()})}
+
+/* ---------- Hygiëne, materialen en verbinden ---------- */
+const PLEKA=[.17,.3];/* hier sta je goed om te verbinden */
+function handschoenen(aan){for(const o of handen)o.huid.color.set(aan?'#5aa5e6':'#d9a17a')}
+function naarArm(doel=wond){if(vr())return;loopNaar=null;const p={x:speler.position.x,z:speler.position.z};if(Math.hypot(p.x-PLEKA[0],p.z-PLEKA[1])>.05)beweeg(.6,k=>{k=zacht(k);speler.position.x=p.x+(PLEKA[0]-p.x)*k;speler.position.z=p.z+(PLEKA[1]-p.z)*k;speler.updateMatrixWorld(true);kijkNaar(doel)});else kijkNaar(doel)}
+function neem(id){if(S.hand==='afval')return meld('Je hebt afval vast. Gooi dat eerst weg.');if(S.hand)return meld('Maak eerst af waar je mee bezig bent.');
+ if(!S.gesproken){S.f.zonderGroet=1;return zeg('Hallo … wie ben jij?')}
+ if(W)return meld('Rol eerst de vingerbob af.');piep(500);
+ if(id==='watten'){S.f.mat=1;if(S.fase==='begin')S.f.watten=1;return meld('Watten laten pluisjes achter in de wond. Je legt ze terug.',5000)}
+ if(id==='snel'||id==='ideaal'){S.f.mat=1;return meld(id==='snel'?'Een snelverband is te groot voor een vinger. Je legt het terug.':'Een ideaalzwachtel is te groot voor een vinger. Je legt hem terug.',5000)}
+ if(S.fase==='klaar')return meld('De vinger is al verbonden.');
+ if(id==='gaas'){if(S.fase!=='begin')return;S.hygVoor=S.zeep||S.hs;spul.gaas.visible=false;S.fase='kompres';kaart.visible=true;troep[1].visible=true;meld('Het kompres is open. Waar pak je het vast?',5000);naarArm(kaart);return}
+ if(S.fase!=='tussen')return meld('Eerst moet er een schoon kompres op de wond.');
+ spul.bob.visible=false;troep[2].visible=true;pak('bob');naarArm();meld('Zet de vingerbob op de top van de vinger.',5000)}
+function pakKompres(midden){kaart.visible=false;pak('kompres');piep(560);if(midden){S.f.raak=1;tip('raak het midden niet aan, dat komt op de wond. Pak een hoekje.')}else meld('Goed vast. Leg het kompres op de wond.');naarArm()}
+/* t = plek op de vinger: 0 is de knokkel, 1 is de top */
+function opVinger(t){
+ if(S.hand==='kompres'){if(sta===1)return zelfZitten(()=>opVinger(t));if(Math.abs(t-WY/FL)>.33){S.f.schuif=1;tip('leg het kompres in één keer op de wond. Niet schuiven.')}else piep(523,659);
+  S.kompresOp=1;wond.visible=false;zetBob();beweeg(.8,k=>{steunt=1-zacht(k);houding()});S.fase='tussen';pak('');return meld('Het kompres ligt op de wond.')}
+ if(S.hand==='bob'){if(!S.ringAf){S.f.ringLaat=1;return overRing('Mijn ring zit er nog om … knelt dat straks niet?')}
+  S.bobOp=1;S.fase='rol1';W={hoek:null,som:0,bijTop:0};pak('');zetBob();piep(523,659);return meld(vr()?'Schuif met je hand langs de vinger. Rol het eerste rolletje af.':'Tik onder aan de vinger om het eerste rolletje af te rollen.',5000)}
+ if(!W||vr())return;const doel=t<.24?1:klem(1-t,0,1);
+ if(S.fase==='rol1'&&S.p1>=.95)return zonderDraai()&&rolTot(doel);
+ const nu=S.fase==='rol1'?S.p1:S.p2;if(doel<nu+.05)return meld('Rol verder naar beneden, richting de hand.',2400);rolTot(doel)}
+function rolTot(doel){kijkNaar(wond);const een=S.fase==='rol1',van=een?S.p1:S.p2;beweeg(.35+.7*(doel-van),k=>zetRol(een,van+(doel-van)*zacht(k)),()=>naRol(een))}
+let tikRol=0;function zetRol(een,p){if(een)S.p1=p;else S.p2=p;if(Math.abs(p-tikRol)>.16){tikRol=p;piep(260+p*220)}zetBob()}
+function naRol(een){if(!W)return;if(een&&S.p1>=.95){S.p1=1;zetBob();if(!S.rol1Af){S.rol1Af=1;piep(523,659);meld('Het eerste rolletje is helemaal afgerold.',3200);if(!S.pijnGehad)pijn()}}else if(!een&&S.p2>=.95){S.p2=1;zetBob();bobKlaar()}else if(HULP&&!vr())tip('rol door tot helemaal onder aan de vinger.')}
+/* tweede laag zonder draai: in de oefenstand krijg je eerst een tip */
+function zonderDraai(){if(HULP){tip('draai eerst de vingerbob bij de top. Dan is het verband dicht.');W.bijTop=0;return false}S.f.geenDraai=1;S.fase='rol2';zetBob();return true}
+function draaiTop(){if(S.fase!=='rol1')return;if(S.p1<.3)return meld('Rol eerst het eerste rolletje af.');if(S.p1<.95){if(HULP)return tip('rol het eerste rolletje eerst helemaal af, tot onder aan de vinger.');S.f.half=1}if(!vr())kijkNaar(wond);S.gedraaid=1;S.fase='rol2';W.hoek=null;zetBob();piep(440,554,659);beweeg(.7,k=>{knoop.rotation.y=zacht(k)*PI*2},()=>meld('De top is dicht. Rol nu het tweede rolletje af.',4500))}
+function bobKlaar(){W=null;S.fase='klaar';S.r.rol1=S.p1>=.95;S.r.rol2=S.p2>=.95;S.r.netjes=S.r.rol1&&S.r.rol2&&S.gedraaid&&!S.f.schuif;zetBob();piep(523,659,784);meld('De vingerbob zit om de vinger.')}
+function zelfZitten(klaar){S.f.zelfZit=1;zeg('Ik ga toch maar even zitten, hoor …');gaZitten('',klaar)}
+function pakRing(){if(S.hand)return meld('Je hebt je handen vol.');if(S.fase!=='klaar')return meld('De ring ligt hier goed. Geef hem straks terug.');ringL.visible=false;pak('ring');piep(700,900);meld('Je hebt de ring vast. Geef hem aan meneer.')}
+function doeAfval(i){if(S.hand&&S.hand!=='afval')return meld('Je hebt je handen vol.');if(W)return meld('Maak eerst het verband af.');troep[i].visible=false;if(!S.hs&&!i)S.f.bloot=1;pak('afval');piep(400);meld(S.hs||i?'Je hebt het afval vast.':'Je hebt het afval vast. Let op: je draagt geen handschoenen.')}
+function doeBak(){if(S.hand!=='afval')return meld('Dit is de pedaalemmer.');pak('');piep(300,240);const nog=troep.some(g=>g.visible);if(!nog&&S.fase==='klaar'){S.afval=1;if(S.hs){S.hs=0;S.hsUit=1;handschoenen(false);return meld('Alles is weg. Je gooit ook je handschoenen weg.')}}meld(nog?'Weggegooid. Er ligt nog meer afval.':'Weggegooid.')}
+
+/* ---------- Mondelinge vragen, waarom-vragen, uitslag ---------- */
+function naSpel(){nuTip='';S.uit=1;S.mv=TEKST.mondeling[NIVEAU].map(g=>schud(g)[0]);S.wv=NIVEAU==='kb'?schud(TEKST.waarom).slice(0,2):[];stel([...S.mv.map((q,i)=>({q,n:S.mv.length>1?`Vraag ${i+1} van de examinator`:'Vraag van de examinator',k:'mond'})),...S.wv.map((q,i)=>({q,n:`Waarom? Vraag ${i+1} van 2`,k:'waarom'}))],0)}
+function stel(l,i){const v=l[i];if(!v)return uitslag();const q=v.q;toon({titel:v.n,tekst:(i?'':'Deze vraag gaat over EHBO, niet over de vingerbob van net.\n')+q.q,knoppen:schud(q.o).map(o=>({t:o,f:()=>{const g=o===q.o[0];S[v.k]+=g;piep(...(g?[523,659,784]:[300,220]));toon({titel:g?'Juist':'Niet juist',tekst:(g?'':`Het goede antwoord: ${q.o[0]}.\n`)+q.e,knoppen:[{t:'Verder',hoofd:1,f:()=>stel(l,i+1)}]})}}))})}
+/* Opbouw en puntentelling zoals D3a tot en met D3d van het cspe 2025, versie blauw. Samen 9 punten. */
+function beoordeel(s=S){const{f,r}=s,bb=NIVEAU==='bb',staf=(n,l)=>l.find(x=>n>=x[0])?.[1]||0;return[
+ {n:'Voorbereiding en communicatie',max:2,p:n=>staf(n,[[5,2],[3,1]]),i:[
+  ['Schone handen of handschoenen',s.zeep||s.hs||s.hsUit,'Was je handen of trek handschoenen aan.'],
+  ['Is kalm, vriendelijk en stelt meneer gerust',s.gerust&&s.pijn&&!f.paniek&&!f.bot,'Toon begrip als hij geschrokken is of pijn heeft.'],
+  ['Maakt regelmatig oogcontact',s.kijk>=4,'Kijk meneer aan als je met hem praat.'],
+  ['Vraagt wat er is gebeurd',s.gebeurd,'Vraag dit meteen aan het begin.'],
+  ['Laat meneer zitten en vertelt wat er gaat gebeuren',s.zitVraag&&s.vertel,'Vraag of hij wil gaan zitten. Noem het kompres en de vingerbob.']]},
+ {n:'Kompres en vingerbob aanleggen',max:3,p:n=>staf(n,[[5,3],[3,2],[2,1]]),i:[
+  ['Vraagt of de ring af mag',s.ringVraag&&!f.ringZelf,'Vraag dit zelf, vóór het verbinden. Doe de ring er niet zomaar af.'],
+  ['Gebruikt het steriele kompres goed',s.kompresOp&&!f.raak&&!f.schuif&&!f.watten,'Pak een hoekje vast en leg het in één keer op de wond.'],
+  ['Rolt het eerste rolletje helemaal af',r.rol1,'Rol door tot onder aan de vinger.'],
+  ['Draait de vingerbob dicht bij de top',s.gedraaid,'Draai na het eerste rolletje, vóór het tweede.'],
+  ['Rolt het tweede rolletje helemaal af',r.rol2,'Ook de tweede laag gaat tot onder aan de vinger.']]},
+ {n:'Afronding en resultaat',max:bb?3:2,p:n=>bb?staf(n,[[5,3],[4,2],[2,1]]):Math.max(0,n-3),i:[
+  ['Vraagt of alles naar wens is en de vingerbob goed zit',s.goed,'Vraag dit voordat je afscheid neemt.'],
+  ['Zorgt dat meneer zijn ring meeneemt',s.ringMee,'De ring lag nog op het schoteltje.'],
+  ['Gooit al het afval weg',s.afval,'Het gaasje, de verpakkingen en je handschoenen.'],
+  ['Neemt vriendelijk afscheid',s.dag,'Wens meneer beterschap en noem zijn naam.'],
+  ['De vingerbob zit goed',r.netjes,'Twee lagen tot onder aan de vinger, met een draai ertussen.']]}
+ ].map(d=>{d.pt=d.p(d.i.filter(x=>x[1]).length);return d})}
+function uitslag(){const b=beoordeel(),som=b.reduce((a,d)=>a+d.pt,0)+S.mond;piep(523,659,784);
+ toon({titel:`Je hebt ${som} van de 9 punten`,tekst:`${NIVEAU==='bb'?'Basis':'Kader'}, ${HULP?'geoefend met hulp':'proefexamen'}`,lijst:[...b.map(d=>`${d.pt} van ${d.max}: ${d.n}`),`${S.mond} van ${S.mv.length}: ${S.mv.length>1?'Mondelinge vragen':'Mondelinge vraag'}`,...(NIVEAU==='kb'?[`${S.waarom} van 2 waarom-vragen goed (telt apart)`]:[]),...(S.f.bloot||!S.hygVoor?['Let op: reinig vóór het verbinden je handen of trek handschoenen aan.']:[])],knoppen:[{t:'Bekijk wat goed ging en wat beter kan',hoofd:1,f:()=>detail(b,0)},{t:'Terug naar het begin',f:menu}]})}
+function detail(b,i){const d=b[i];if(!d)return toon({titel:'Terugkijken',tekst:'Geef jezelf een cijfer voor het verband en een cijfer voor het praten met meneer.\nVertel je docent bij elk cijfer waarom, met één voorbeeld uit deze oefening.',knoppen:[{t:'Nog een keer oefenen',hoofd:1,f:kiesHulp},{t:'Naar de uitslag',f:uitslag},{t:'Terug naar de school',f:naarStart}]});
+ toon({titel:`${d.n}: ${d.pt} van ${d.max}`,lijst:d.i.map(x=>`${x[1]?'✓':'✗'} ${x[0]}${x[1]?'':'. '+x[2]}`),knoppen:[{t:'Verder',hoofd:1,f:()=>detail(b,i+1)}]})}
+
+/* ---------- Hulp: wat is de volgende stap? ---------- */
+function hint(){if(!S||S.uit)return null;const s=S,f=s.fase;
+ if(!s.gesproken)return['Ga naar meneer en begroet hem','heer'];
+ if(s.hand==='afval'){const i=f==='klaar'?troep.findIndex(g=>g.visible):-1;if(i>=0)return['Neem ook het andere afval mee','t'+i]}if(s.hand==='afval')return['Gooi het afval in de pedaalemmer','bak'];
+ if(s.hand==='ring')return['Geef de ring aan meneer','heer'];
+ if(f==='begin'){if(sta===1)return['Laat meneer zitten','heer'];if(!s.vertelGehad)return['Vertel meneer wat je gaat doen','heer'];if(!s.ringAf)return['Kijk goed naar de vinger. Wat moet er eerst af?','heer'];if(!s.hs&&!s.zeep)return['Trek handschoenen aan of was je handen','hs'];return['Pak iets steriels voor op de wond','gaas']}
+ if(f==='kompres')return s.hand?['Leg het kompres op de wond','vinger']:['Pak het kompres op de goede plek vast','k1'];
+ if(f==='tussen')return s.hand==='bob'?['Zet de vingerbob op de top van de vinger','vinger']:['Pak het verband voor een vinger','bob'];
+ if(f==='rol1')return s.p1<.95?['Rol het eerste rolletje helemaal af, tot onder aan de vinger','']:['Draai de vingerbob dicht bij de top','top'];
+ if(f==='rol2')return['Rol het tweede rolletje ook helemaal af',''];
+ if(!s.goed)return['Vraag of de vingerbob goed zit','heer'];if(s.ringAf&&!s.ringMee)return['Vergeet meneer niet iets?','ring'];const i=troep.findIndex(g=>g.visible);if(i>=0)return['Ruim het afval op','t'+i];return['Neem afscheid van meneer','heer']}
+let tipT='';const HAND={kompres:'kompres',bob:'vingerbob',ring:'ring',afval:'afval'};
+function hud(){const h=HULP&&!paneel?hint():null,t=h?h[0]:'';$('tip').hidden=!t||vr();$('tip').textContent=t;$('zegt').hidden=vr()||!!paneel||!zegT;$('zegt').textContent=zegT;$('zegt').style.top=t?$('tip').offsetHeight+22+'px':'12px';
+ const w=S&&!paneel?[t&&'Stap: '+t,S.hand&&'In je hand: '+HAND[S.hand]].filter(Boolean).join('\n'):'';if(w!==tipT){tipT=w;vrTekst(PO,w,'#1f4fbf','#ffffff',58)}PO.m.visible=!!w}
+
+/* ---------- Aanwijsbare plekken ---------- */
+const raak=[],raakGeo=new T.BoxGeometry(1,1,1),plekken={};
+const plaats=(id,naam,ouder,w,h,d,x,y,z,mag,doe,sta_)=>{const m=new T.Mesh(raakGeo,mat('#fff'));m.visible=false;m.scale.set(w,h,d);m.position.set(x,y,z);ouder.add(m);const p={id,naam,m,mag,doe,sta:()=>sta_};m.userData.p=p;raak.push(m);plekken[id]=p};
+plaats('heer','Meneer Rijsdijk',man,.5,.75,.42,0,1,0,()=>!['kompres','bob'].includes(S.hand)&&(!W||S.fase==='rol2'&&S.p2>.3),bijHeer,[-.25,.6]);
+plaats('vinger','Vinger van meneer',vinger,.05,.125,.05,0,.052,0,()=>['kompres','bob'].includes(S.hand)||!!W&&!vr(),opVinger,PLEKA);
+plaats('top','Top van de vinger: dicht draaien',vinger,.05,.034,.05,0,FL+.012,0,()=>S.fase==='rol1'&&S.p1>=.3,draaiTop,PLEKA);
+plaats('zeep','Handen wassen',wL,.6,.45,.45,.05,1.2,.27,()=>true,()=>{if(S.hs)return meld('Je hebt handschoenen aan.');S.zeep=1;piep(600,700);meld('Je handen zijn schoon.')},[-1.75,-.1]);
+plaats('hs','Handschoenen',wL,.36,.26,.24,-.75,1.45,.11,()=>!S.hs,()=>{S.hs=1;handschoenen(true);piep(600,640);meld('Je trekt handschoenen aan.')},[-1.75,.7]);
+for(const id in spul)plaats(id,NAAM[id],spul[id],.2,.12,.16,0,.05,.02,()=>spul[id].visible,()=>neem(id),[.85,.4]);
+[[-1,-1],[1,1],[-1,1],[1,-1]].forEach(([a,b],i)=>plaats('k'+(i+1),'Hoekje',kaart,.055,.055,.05,a*.066,b*.066,.01,()=>kaart.visible,()=>pakKompres(0),PLEKA));plaats('kM','Midden',kaart,.075,.075,.045,0,0,.01,()=>kaart.visible,()=>pakKompres(1),PLEKA);
+[[.13,.09,.12,'Gebruikt gaasje',[.95,.35]],[.14,.08,.12,'Verpakking kompres',[1.1,.35]],[.12,.08,.12,'Verpakking vingerbob',[1.3,.35]]].forEach(([w,h,d,n,s],i)=>plaats('t'+i,n,troep[i],w,h,d,0,h/2-.01,0,()=>troep[i].visible,()=>doeAfval(i),s));
+plaats('ring','Ring van meneer',schotel,.12,.09,.12,0,.035,0,()=>ringL.visible,pakRing,[.75,.35]);
+plaats('bak','Pedaalemmer',scene,.42,.62,.42,BAK.x,.31,BAK.z,()=>true,doeBak,[-.75,-1.15]);
+const kader=new T.LineSegments(new T.EdgesGeometry(raakGeo),new T.LineBasicMaterial({color:'#d9482b'}));kader.visible=false;
+const straal=new T.Raycaster(),bodem=new T.Plane(V(0,1,0),0);
+function richtOp(){if(!S||bezig)return{};
+ if(vr()){let b=null;for(const m of raak){const p=m.userData.p;if(p.id==='heer'||!p.mag())continue;const q=m.worldToLocal(straal.ray.origin.clone()),a=Math.max(Math.abs(q.x),Math.abs(q.y),Math.abs(q.z));if(a<.5&&(!b||a<b.a))b={a,p,pt:straal.ray.origin.clone(),d:.05}}if(b)return b}
+ const l=straal.intersectObjects(raak,false).filter(q=>q.object.userData.p.mag());let t=l[0];if(t?.object.userData.p.id==='heer'&&l[1]&&l[1].distance-t.distance<.4)t=l[1];if(t)return{p:t.object.userData.p,pt:t.point,d:t.distance,van:straal.ray.origin.clone()};
+ const v=V();if(!W&&straal.ray.intersectPlane(bodem,v)&&v.distanceTo(straal.ray.origin)<6)return{vloer:v,pt:v,d:v.distanceTo(straal.ray.origin)};return{}}
+function markeer(r){const p=r?.p;if(!p||paneel){kader.visible=false;$('naam').hidden=true}else{p.m.parent.add(kader);kader.position.copy(p.m.position);kader.scale.copy(p.m.scale);kader.visible=true;$('naam').textContent=p.naam;$('naam').hidden=vr()}
+ if(vr()&&!paneel&&p&&(/^k[1-4M]/.test(p.id)||spul[p.id])){if(naamVR!==p.naam&&meldTot<performance.now()+1500){naamVR=p.naam;meld(p.naam,1500)}}else naamVR='';
+ stip.visible=!!r?.vloer&&!paneel;if(stip.visible){const q=vrij(r.vloer.x,r.vloer.z,.26);stip.position.set(q.x,.015,q.z)}}
+let naamVR='';
+const waarSpeler=()=>{const h=V();camera.getWorldPosition(h);return h};
+const afstand=p=>{const a=waarSpeler(),b=V();p.m.getWorldPosition(b);return Math.hypot(a.x-b.x,a.z-b.z)};
+/* waar op de vinger wijs je? Van een afstand telt het punt van de vinger dat het dichtst bij je straal ligt */
+function plekOpVinger(r){if(r.d===.05)return klem(vinger.worldToLocal(r.pt.clone()).y/FL,0,1);const c=vinger.worldToLocal(r.van?r.van.clone():camera.getWorldPosition(V())),d=vinger.worldToLocal(r.pt.clone()).sub(c).normalize(),a=d.x*d.x+d.z*d.z,k=a>1e-6?-(c.x*d.x+c.z*d.z)/a:0;return klem((c.y+d.y*k)/FL,0,1)}
+const doe=r=>{const p=r.p;if(p.id==='vinger')opVinger(plekOpVinger(r));else p.doe();hud()};
+function kies(r){if(!S||paneel||bezig)return;if(r.p){if(afstand(r.p)<(vr()?1.7:1.35)){if(!vr()&&r.p.id!=='vinger'&&r.p.id!=='top')kijkNaar(r.p.m);doe(r)}else if(vr())meld('Loop er eerst naartoe.',1800);else{const[x,z]=r.p.sta();loopNaar={x,z,r,t:0}}}
+ else if(r.vloer){const q=vrij(r.vloer.x,r.vloer.z,.26);if(vr()){const h=waarSpeler();speler.position.x+=q.x-h.x;speler.position.z+=q.z-h.z;speler.updateMatrixWorld(true);piep(220)}else loopNaar={x:q.x,z:q.z,t:0}}}
+
+/* ---------- Lopen en botsen: rechthoeken [x1,x2,z1,z2] ---------- */
+const VAST=[[TA.x-.47,TA.x+.47,TA.z-.44,TA.z+.44],[-.26,.26,-1,-.2],[.85,2.65,-2.25,-1.68],[-2.7,-2.15,-1.15,.45],[2.1,2.7,.3,2.05],[1.45,2.05,1.4,2.0],[BAK.x-.18,BAK.x+.18,BAK.z-.18,BAK.z+.18],[-2.55,-1.0,-2.3,-1.78],[-2.4,-1.95,1.4,1.8]];
+function vrij(x,z,r){for(let n=0;n<2;n++){for(const[a,b,c,d]of VAST){const s=r*.75;if(x>a-s&&x<b+s&&z>c-s&&z<d+s){const k=[x-a+s,b+s-x,z-c+s,d+s-z],i=k.indexOf(Math.min(...k));if(!i)x=a-s;else if(i===1)x=b+s;else if(i===2)z=c-s;else z=d+s}}x=klem(x,-BX+r,BX-r);z=klem(z,-BZ+r,BZ-r)}return{x,z}}
+function verplaats(dx,dz){const h=waarSpeler(),q=vrij(h.x+dx,h.z+dz,.26);speler.position.x+=q.x-h.x;speler.position.z+=q.z-h.z;speler.updateMatrixWorld(true)}
+
+/* ---------- Muis, vinger, toetsen ---------- */
+let yaw=0,pitch=-.08,doelKijk=null,sleep=null,loopNaar=null;const toets=new Set(),muis=new T.Vector2();
+function kijkNaar(o){const a=waarSpeler(),b=V();o.getWorldPosition(b);b.sub(a);doelKijk={y:Math.atan2(-b.x,-b.z),p:klem(Math.atan2(b.y,Math.hypot(b.x,b.z)),-1.1,.5)}}
+const richt=e=>{muis.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);straal.setFromCamera(muis,camera)};
+doek.addEventListener('pointerdown',e=>{sleep={x:e.clientX,y:e.clientY,ver:0};try{doek.setPointerCapture(e.pointerId)}catch{}});
+doek.addEventListener('pointermove',e=>{$('punt').hidden=true;if(sleep){const dx=e.clientX-sleep.x,dy=e.clientY-sleep.y;sleep.ver+=Math.abs(dx)+Math.abs(dy);sleep.x=e.clientX;sleep.y=e.clientY;if(sleep.ver>8){doelKijk=null;yaw+=dx*.0045;pitch=klem(pitch+dy*.0045,-1.3,1)}}else if(e.pointerType==='mouse'&&!paneel){richt(e);markeer(richtOp())}});
+doek.addEventListener('pointerup',e=>{const s=sleep;sleep=null;if(!s||s.ver>10||paneel||!S)return;richt(e);kies(richtOp())});doek.addEventListener('pointercancel',()=>sleep=null);
+const PIJL={ArrowUp:'w',ArrowDown:'s',ArrowLeft:'l',ArrowRight:'r',KeyW:'w',KeyS:'s',KeyA:'a',KeyD:'d'};
+addEventListener('keydown',e=>{const k=PIJL[e.code];if(paneel||!S)return;if(k){toets.add(k);loopNaar=doelKijk=null;$('punt').hidden=false;e.preventDefault()}else if((e.key===' '||e.key==='Enter')&&e.target.tagName!=='BUTTON'){e.preventDefault();straal.setFromCamera(muis.set(0,0),camera);const r=richtOp();if(r.p)kies(r)}});
+addEventListener('keyup',e=>toets.delete(PIJL[e.code]));addEventListener('blur',()=>toets.clear());
+const ZOOM=()=>camera.aspect<1?2.6:3.3;
+function schermLoop(dt){
+ if(doelKijk){const d=draai(doelKijk.y-yaw),k=Math.min(1,dt*6);yaw+=d*k;pitch+=(doelKijk.p-pitch)*k;if(Math.abs(d)<.01&&Math.abs(doelKijk.p-pitch)<.01)doelKijk=null}
+ if(S&&!paneel&&!bezig){if(toets.has('l'))yaw+=dt*1.7;if(toets.has('r'))yaw-=dt*1.7;const v=toets.has('w')-toets.has('s'),z=toets.has('d')-toets.has('a');let dx=0,dz=0;
+  if(v||z){const l=Math.hypot(v,z);dx=(-Math.sin(yaw)*v+Math.cos(yaw)*z)/l;dz=(-Math.cos(yaw)*v-Math.sin(yaw)*z)/l}
+  else if(loopNaar){const h=waarSpeler();let ax=loopNaar.x-h.x,az=loopNaar.z-h.z;const a=Math.hypot(ax,az),r=loopNaar.r;loopNaar.t+=dt;if(a<.1||loopNaar.t>6){loopNaar=null;if(r)afstand(r.p)<1.7?(kijkNaar(r.p.m),doe(r)):meld('Loop iets dichterbij.')}
+   else{dx=ax/a;dz=az/a;if(loopNaar.vast>.12){const t=dx;dx=dx*.3-dz*loopNaar.kant;dz=dz*.3+t*loopNaar.kant}if(!sleep)yaw+=draai(Math.atan2(-ax,-az)-yaw)*Math.min(1,dt*3)}}
+  if(dx||dz){const h=waarSpeler();verplaats(dx*1.6*dt,dz*1.6*dt);if(loopNaar){const n=waarSpeler();if(Math.hypot(n.x-h.x,n.z-h.z)<1.6*dt*.35){loopNaar.vast=(loopNaar.vast||0)+dt;loopNaar.kant??=1;if(loopNaar.vast>1){loopNaar.kant*=-1;loopNaar.vast=.2}}else if(loopNaar.vast)loopNaar.vast=Math.max(0,loopNaar.vast-dt*.3)}}}
+ camera.position.set(0,1.6,0);camera.rotation.set(pitch,yaw,0);
+ /* inzoomen op de vinger tijdens het verbinden */
+ {const z=S&&!paneel&&!loopNaar&&(W||S.hand==='kompres'||S.hand==='bob')&&Math.hypot(speler.position.x-PLEKA[0],speler.position.z-PLEKA[1])<.2?ZOOM():1;if(Math.abs(camera.zoom-z)>.005){camera.zoom+=(z-camera.zoom)*Math.min(1,dt*5);camera.updateProjectionMatrix()}}
+ if(!$('punt').hidden&&!paneel){camera.updateMatrixWorld();straal.setFromCamera(muis.set(0,0),camera);const r=richtOp();markeer(r.p?r:{})}}
+
+/* ---------- VR ---------- */
+const handen=[0,1].map(i=>{const h=renderer.xr.getController(i);speler.add(h);h.visible=false;
+ const l=new T.Line(new T.BufferGeometry().setFromPoints([V(0,0,0),V(0,0,-1)]),new T.LineBasicMaterial({color:'#d9482b',depthTest:false}));l.renderOrder=11;l.scale.z=2;h.add(l);
+ const s=new T.Mesh(new T.SphereGeometry(.009,10,8),new T.MeshBasicMaterial({color:'#d9482b',depthTest:false}));s.renderOrder=12;s.visible=false;scene.add(s);
+ const huid=new T.MeshLambertMaterial({color:'#d9a17a'}),g=groep(h,0,0,.03);bol(g,.042,'#fff',0,0,0,.8,.6,1.15).material=huid;for(let k=0;k<4;k++){const f=cap(g,.0095,.045,'#fff',-.024+k*.016,-.002,-.062);f.material=huid;f.rotation.x=PI/2}const d=cap(g,.011,.035,'#fff',.036,0,-.02);d.material=huid;d.rotation.set(PI/2,0,-.6);cyl(g,.034,.038,.09,'#1f4fbf',0,0,.085).rotation.x=PI/2;
+ const o={h,l,s,g,huid,bron:null};h.addEventListener('connected',e=>{o.bron=e.data;if(e.data.handedness==='left')g.scale.x=-1;polsOp()});h.addEventListener('disconnected',()=>{o.bron=null;s.visible=false});
+ h.addEventListener('selectstart',()=>{tril(o,.5,40);const r=mik(o);if(paneel){if(P.m.visible&&r.knop>=0)paneel.knoppen[r.knop].f()}else{if(!S?.hand)houder=o;kies(r)}});return o});
+const tril=(o,k,ms)=>{try{o?.bron?.gamepad?.hapticActuators?.[0]?.pulse(k,ms)}catch{}};
+function polsOp(){const h=handen.find(o=>o.bron?.handedness==='left')||handen.find(o=>o.bron);if(h){h.h.add(PO.m);PO.m.position.set(0,.09,.06);PO.m.rotation.x=-.75}}
+const m4=new T.Matrix4();
+function mik(o){o.h.updateMatrixWorld();m4.extractRotation(o.h.matrixWorld);straal.ray.origin.setFromMatrixPosition(o.h.matrixWorld);straal.ray.direction.set(0,0,-1).applyMatrix4(m4);
+ if(paneel){const t=P.m.visible&&straal.intersectObject(P.m,false)[0];if(!t)return{knop:-1};const y=(1-t.uv.y)*1024,x=t.uv.x*1024;return{d:t.distance,pt:t.point,knop:x<50||x>974?-1:vlak.findIndex(v=>y>=v[0]&&y<=v[1])}}
+ return{knop:-1,...richtOp()}}
+/* Rollen in de bril: je hand volgt de rand van het rolletje langs de vinger. Bij de top telt het draaien van je pols. */
+function vrRol(){if(!W||paneel||bezig)return;let b=null;for(const o of handen){if(!o.bron)continue;const p=vinger.worldToLocal(o.h.localToWorld(V(0,0,-.085))),r=Math.hypot(p.x,p.z);if(!b||r+Math.abs(p.y-FL/2)<b.s)b={o,p,r,s:r+Math.abs(p.y-FL/2)}}
+ if(!b||b.r>.065||b.p.y<-.06||b.p.y>FL+.08){W.hoek=null;return}const{o,p}=b,een=S.fase==='rol1',nu=een?S.p1:S.p2,rand=TOP-LM*nu;
+ if(een&&S.p1>=.3&&p.y>FL*.72){W.bijTop=1;/* neem de as van de controller die het meest dwars op de vinger staat */
+  const as=[V(.1,0,-.085),V(0,.1,-.085),V(0,0,.015)].map(a=>vinger.worldToLocal(o.h.localToWorld(a)).sub(p)),i=W.hoek===null?as.map(a=>Math.hypot(a.x,a.z)).reduce((m,x,j,l)=>x>l[m]?j:m,0):W.as,h=Math.atan2(as[i].x,as[i].z);if(W.hoek===null)W.som=0;else W.som+=draai(h-W.hoek);W.as=i;W.hoek=h;if(Math.abs(W.som)>1.4){W.som=0;tril(o,.7,90);draaiTop();return}}
+ else W.hoek=null;
+ if(een&&S.p1>=.95){if(W.bijTop&&p.y<FL*.45)if(!zonderDraai())return;return}
+ if(p.y<rand+.014&&p.y>rand-.04){const q=klem((TOP-p.y)/LM,0,1);if(q>nu){const v=Math.floor(nu*8);zetRol(een,q>.95?1:q);if(Math.floor(q*8)>v)tril(o,.35,25);if(q>.95){tril(o,.7,80);naRol(een)}}}}
+let draaiKlaar=true;const dood=v=>Math.abs(v)<.16?0:v;
+function vrLoop(dt){let vx=0,vz=0,dr=0;const br=[...(renderer.xr.getSession()?.inputSources||[])].filter(b=>b.gamepad);
+ for(const b of br){const a=b.gamepad.axes,x=dood(a.length>3?a[2]:a[0]||0),y=dood(a.length>3?a[3]:a[1]||0);if(b.handedness==='right'&&br.length>1){dr=x;if(!vz)vz=y}else{vx=x;if(y)vz=y}}
+ if(Math.abs(dr)<.4)draaiKlaar=true;else if(Math.abs(dr)>.65&&draaiKlaar){draaiKlaar=false;const p=waarSpeler(),h=dr>0?-PI/6:PI/6,dx=speler.position.x-p.x,dz=speler.position.z-p.z,c=Math.cos(h),z=Math.sin(h);speler.rotation.y+=h;speler.position.x=p.x+dx*c+dz*z;speler.position.z=p.z-dx*z+dz*c;speler.updateMatrixWorld(true)}
+ if((vx||vz)&&S&&!paneel&&!bezig){const k=V();camera.getWorldDirection(k);k.y=0;k.normalize();const m=Math.hypot(vx,vz),f=1.5*Math.min(1,m)/m*dt;verplaats((-k.z*vx-k.x*vz)*f,(k.x*vx-k.z*vz)*f)}}
+async function naarVR(){try{const s=await navigator.xr.requestSession('immersive-vr',{requiredFeatures:['local-floor'],optionalFeatures:['hand-tracking']});await renderer.xr.setSession(s)}catch(e){toon({titel:'VR kon niet starten',tekst:'Open deze oefening in de browser van de bril, op een eigen https-adres (bijvoorbeeld GitHub Pages).',knoppen:[{t:'Terug',hoofd:1,f:menu}]})}}
+/* Vanuit het startscherm in de bril: VR blijft aan als de browser dat ondersteunt */
+navigator.xr?.addEventListener?.('sessiongranted',()=>naarVR());
+renderer.xr.addEventListener('sessionstart',()=>{for(const i of['paneel','tip','zegt','meld','naam','punt'])$(i).hidden=true;loopNaar=doelKijk=null;camera.zoom=1;camera.clearViewOffset();zetSpeler(speler.position.x,speler.position.z,yaw,true);if(S){pak(S.hand);if(paneel)toon(paneel)}else menu()});
+renderer.xr.addEventListener('sessionend',()=>{const x=speler.position.x,z=speler.position.z;P.m.visible=ML.m.visible=B.m.visible=false;for(const o of handen)o.s.visible=false;zetSpeler(x,z,speler.rotation.y);if(S){pak(S.hand);toon(paneel)}else menu();formaat()});
+
+/* ---------- Lus ---------- */
+function formaat(){if(vr())return;renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.fov=camera.aspect<1?72:58;
+ if(paneel){if(innerWidth>=900)camera.setViewOffset(innerWidth,innerHeight,220,0,innerWidth,innerHeight);else camera.setViewOffset(innerWidth,innerHeight,0,innerHeight*.26,innerWidth,innerHeight)}else camera.clearViewOffset();camera.updateProjectionMatrix()}
+addEventListener('resize',formaat);
+let vorige=0,hoofdY=0,hoofdX=0,adem=0;const stil=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function stap(t){const dt=klem((t-vorige)/1000,.001,.05),nu=performance.now();vorige=t;
+ for(let i=anim.length-1;i>=0;i--){const a=anim[i];if(!a)continue;a.t+=dt;const k=Math.min(1,a.t/a.duur);a.f(k);if(k===1){const j=anim.indexOf(a);if(j>=0){anim.splice(j,1);bezig--}a.klaar?.();hud()}}
+ if(!stil||vr()){adem+=dt*(S&&!S.gerust?3.6:2.2);rompM[0].scale.z=.86+Math.sin(adem)*.018}
+ const knip=nu%3700<130;leden.forEach(l=>l.visible=knip);mond.scale.y=nu<praatTot?.35+Math.abs(Math.sin(nu*.013)+Math.sin(nu*.021))*.32:.28;
+ /* meneer kijkt naar je; het spel telt hoe lang jij hem aankijkt (oogcontact) */
+ {const p=waarSpeler(),q=V();hoofdM.getWorldPosition(q);const lok=romp.worldToLocal(p.clone()).sub(V(0,.72,0)),y=klem(Math.atan2(lok.x,lok.z),-1.1,1.1),ver=Math.hypot(p.x-q.x,p.z-q.z),weg=0;hoofdY+=((weg?.75:y)-hoofdY)*Math.min(1,dt*3);hoofdX+=(klem(-Math.atan2(p.y-q.y-.1,ver),-.45,.3)-hoofdX)*Math.min(1,dt*3);hoofdM.rotation.y=hoofdY;if(!bezig||sta===0)hoofdM.rotation.x=hoofdX;
+  if(S&&!S.uit&&ver<2.2){if(!vr())S.kijk+=paneel?.kijk?dt*4:0;else{const d=V();camera.getWorldDirection(d);q.y+=.1;if(d.angleTo(q.sub(p))<.4)S.kijk+=dt}}}
+ if(vr()){vrLoop(dt);if(plaatsOver&&!--plaatsOver)plaatsPaneel();vrRol();
+  let r0=null,k=-1;for(const o of handen){if(!o.bron)continue;const r=mik(o);o.l.visible=!!paneel||!W;o.l.scale.z=r.d||2;o.s.visible=!!r.pt&&o.l.visible;if(r.pt)o.s.position.copy(r.pt);if(r.p||!r0?.p&&r.vloer)r0=r;if(r.knop>=0)k=r.knop}
+  if(paneel){if(k!==opKnop){opKnop=k;tekenVR()}}else markeer(r0)}
+ else schermLoop(dt);
+ if(zegTot&&nu>zegTot){zegTot=0;zegT='';hud()}if(meldTot&&nu>meldTot){meldTot=0;$('meld').hidden=true;ML.m.visible=false}
+ B.m.visible=vr()&&!!zegT&&!paneel;if(B.m.visible){const q=V();hoofdM.getWorldPosition(q);B.m.position.set(q.x+.08,q.y+.4,q.z);B.m.lookAt(waarSpeler())}
+ /* hulp: blauwe ring waar het rolletje heen moet en een pijl bij de volgende stap */
+ {ring.visible=!!(HULP&&W&&!paneel);if(ring.visible)ring.position.y=S.fase==='rol1'&&S.p1>=.95?TOP:.008}
+ {const h=S&&HULP&&!paneel&&!bezig?hint():null;pijl.visible=!!(h&&h[1]);if(pijl.visible){const q=V(),m=plekken[h[1]].m;m.getWorldPosition(q);const fijn=/^(vinger|top|k1|ring)$/.test(h[1]);pijl.scale.setScalar(fijn?.32:1);pijl.position.set(q.x,q.y+(h[1]==='heer'?.72:h[1]==='vinger'?.09:h[1]==='top'?.03:m.scale.y/2)+(fijn?.025:.07)+(stil&&!vr()?0:Math.sin(nu*.005)*(fijn?.008:.03)),q.z)}}
+ 
+ renderer.render(scene,camera)}
+self.ehbo={get S(){return S},get W(){return W},FL,plekken,kies,doe,opVinger,stap,camera,speler,vinger,hand,man,renderer,P,paneel:()=>paneel,vlakken:()=>vlak,hint,beoordeel,bezig:()=>bezig,zet:zetSpeler,kijk:(y,p)=>{yaw=y;pitch=p;doelKijk=null},PLEKA};
+(async()=>{try{await Promise.race([Promise.all(['800 40px Archivo','400 20px "Atkinson Hyperlegible"','700 20px "Atkinson Hyperlegible"'].map(f=>document.fonts.load(f))),new Promise(r=>setTimeout(r,2500))])}catch{}
+ try{speechSynthesis.getVoices()}catch{}
+ try{vrKan=!!(await navigator.xr?.isSessionSupported('immersive-vr'))}catch{}
+ menu();formaat();renderer.setAnimationLoop(stap)})();
+}
+</script></body></html>

@@ -20,16 +20,23 @@ const RETRO = [
 ];
 
 /* DELFLAND: elk blok is een deur in de school.
-   kleur = kleur van de deur, thema = aankleding: 'keuken', 'zorg', 'ehbo', 'boerderij', 'blokken', 'ruimte' of 'gewoon' */
+   Horen meer spellen bij elkaar, zet ze dan met  delen  achter één deur (zie Cspe 2025 en Cspe 2026).
+   kleur = kleur van de deur, thema = aankleding: 'keuken', 'zorg', 'ehbo', 'cspe2026', 'boerderij', 'blokken', 'ruimte' of 'gewoon' */
 const DELFLAND = [
   { titel: 'Keukencontrole', tekst: 'Zoek de 8 fouten in de restaurantkeuken en kies de juiste oplossing.',
     info: 'HACCP en voedselveiligheid, 4 minuten', link: 'spellen/keukencontrole/index.html', kleur: '#d8351f', thema: 'keuken' },
-  { titel: 'Zorg op maat', tekst: 'Help meneer Van Leeuwen van zijn stoel in de rolstoel en breng hem naar de lift.',
-    info: 'Mens & Zorg, oefenen voor het cspe (bb en kb)', link: 'spellen/zorg-op-maat/index.html', kleur: '#1f4fbf', thema: 'zorg' },
-  { titel: 'Zorg op maat 2025', tekst: 'Help mevrouw Yilmaz op de zorgboerderij uit bed, met haar vest en schoenen en naar haar stoel.',
-    info: 'Mens & Zorg, in de opbouw van het cspe 2025 (bb en kb)', link: 'spellen/zorg-op-maat-2025/index.html', kleur: '#c98a1b', thema: 'boerderij' },
-  { titel: 'EHBO', tekst: 'Mevrouw Jansen heeft zich gesneden. Stel haar gerust en leg een wonddrukverband aan.',
-    info: 'Mens & Zorg, EHBO-opdracht oefenen voor het cspe (bb en kb)', link: 'spellen/ehbo-wonddrukverband/index.html', kleur: '#12805c', thema: 'ehbo' },
+  { titel: 'Cspe 2026', tekst: 'Twee opdrachten uit hetzelfde examenjaar. Kies welke je wilt oefenen.',
+    info: 'Mens & Zorg, zorg op maat en EHBO (bb en kb)', kleur: '#1f4fbf', thema: 'cspe2026',
+    delen: [
+      { titel: 'Zorg op maat', tekst: 'Help meneer Van Leeuwen van zijn stoel naar de lift.', link: 'spellen/zorg-op-maat/index.html' },
+      { titel: 'EHBO', tekst: 'Leg bij mevrouw Jansen een wonddrukverband aan.', link: 'spellen/ehbo-wonddrukverband/index.html' },
+    ] },
+  { titel: 'Cspe 2025', tekst: 'Twee opdrachten op zorgboerderij De Molenhoeve. Kies welke je wilt oefenen.',
+    info: 'Mens & Zorg, zorg op maat en EHBO (bb en kb)', kleur: '#c98a1b', thema: 'boerderij',
+    delen: [
+      { titel: 'Zorg op maat', tekst: 'Help mevrouw Yilmaz uit bed, met haar vest en schoenen en naar haar stoel.', link: 'spellen/zorg-op-maat-2025/index.html' },
+      { titel: 'EHBO', tekst: 'Verzorg de vinger van meneer Rijsdijk met een vingerbob.', link: 'spellen/ehbo-vingerbob/index.html' },
+    ] },
 ];
 
 /* EZRA: elk blok is een deur in de kamer van Ezra (hoogstens 6).
