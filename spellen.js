@@ -15,8 +15,6 @@ const RETRO = [
     link: 'spellen/blokkenbak/index.html', kleur: '#2f7de0', plaatje: 'blokken' },
   { spel: 'Lampionvlucht', soort: 'Vliegspel', tekst: 'Vlieg door de bergkloof, houd je vlam brandend en schiet de poorten open.',
     link: 'spellen/lampionvlucht/index.html', kleur: '#e08a2e', plaatje: 'lampion' },
-  { spel: 'Haunted Arcade', soort: 'Horror, 1986', tekst: 'Een verlaten speelhal, een zaklamp en één kast die nog brandt. Durf jij de munt erin te doen?',
-    link: 'spellen/haunted-arcade/index.html', kleur: '#8a2f9e', plaatje: 'spook' },
 ];
 
 /* DELFLAND: elk blok is een deur in de school.
@@ -40,19 +38,15 @@ const DELFLAND = [
 ];
 
 /* EZRA: elk blok is een deur in de kamer van Ezra (hoogstens 6).
-   thema = aankleding: 'sloop', 'nerd', 'tuin', 'golf', 'huis' of een van de thema's hierboven.
-   Wat achter # in de link staat kiest het level in het spel. */
+   thema = aankleding: 'sloop', 'nerd', 'tuin', 'golf', 'huis', 'spook', 'diepzee' of een van de thema's hierboven.
+   The Great Reset heeft een eigen levelkeuze. Met #level-1 tot en met #level-5 achter de link opent meteen dat level. */
 const EZRA = [
-  { titel: 'Vakantiepark', tekst: 'Verhuisdozen, tuinkabouters en een kas. In 90 seconden mag alles kapot.',
-    info: 'The Great Reset, sloopspel met Dad: level 1', link: 'spellen/the-great-reset/index.html#level-1', kleur: '#4e9a3c', thema: 'sloop' },
-  { titel: 'Nerd Revenge', tekst: 'Sloop de gamekamer en raak CTRL, ALT en DEL voor dubbele punten.',
-    info: 'The Great Reset, sloopspel met Dad: level 2', link: 'spellen/the-great-reset/index.html#level-2', kleur: '#1f7a86', thema: 'nerd' },
-  { titel: 'De Tuinontwerper', tekst: 'Een veel te perfecte paleistuin, een robotmaaier op hol en een sloopkogel.',
-    info: 'The Great Reset, sloopspel met Dad: level 3', link: 'spellen/the-great-reset/index.html#level-3', kleur: '#2f7d4a', thema: 'tuin' },
-  { titel: 'Het Perfecte Leven', tekst: 'Golfballen, een champagnetoren en een golfkar die het zwembad in rijdt.',
-    info: 'The Great Reset, sloopspel met Dad: level 4', link: 'spellen/the-great-reset/index.html#level-4', kleur: '#d08a1c', thema: 'golf' },
-  { titel: 'Het Oude Huis', tekst: 'Dozen, koffers en tegeltjes. Maar de doos BEWAREN blijft heel.',
-    info: 'The Great Reset, sloopspel met Dad: level 5', link: 'spellen/the-great-reset/index.html#level-5', kleur: '#a3143c', thema: 'huis' },
+  { titel: 'The Great Reset', tekst: 'Sloop samen met Dad vijf levels: Vakantiepark, Nerd Revenge, De Tuinontwerper, Het Perfecte Leven en Het Oude Huis.',
+    info: 'Sloopspel met 5 levels, 90 seconden per ronde', link: 'spellen/the-great-reset/index.html', kleur: '#a3143c', thema: 'sloop' },
+  { titel: 'Haunted Arcade', tekst: 'Een verlaten speelhal, een zaklamp en één kast die nog brandt. Durf jij de munt erin te doen?',
+    info: 'Horror uit 1986, 4 levels: eng', link: 'spellen/haunted-arcade/index.html', kleur: '#6b2a86', thema: 'spook' },
+  { titel: 'Deep Signal', tekst: 'Een lekkend station op de oceaanbodem, een lichtgevend bos en iets groots dat naar je luistert.',
+    info: 'Nereus-9, hoofdstuk 1: onderwateravontuur, spannend', link: 'spellen/deep-signal/index.html', kleur: '#0f6f80', thema: 'diepzee' },
 ];
 
 /* Zoveel deuren heeft de school minstens (hoogstens 8). Lege plekken worden "Binnenkort". */
