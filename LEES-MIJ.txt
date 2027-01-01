@@ -1,0 +1,28 @@
+THE GREAT RESET - FAMILY EDITION
+Losse browserversie met 5 levels: Vakantiepark, Nerd Revenge, De Tuinontwerper,
+Het Perfecte Leven en Het Oude Huis.
+
+OP DE COMPUTER
+Pak de zip eerst helemaal uit. Dubbelklik daarna op index.html.
+Klik op een ding om erheen te lopen en het kapot te slaan. Sleep om rond te kijken.
+
+OP DE QUEST
+De VR-stand werkt alleen vanaf een webadres dat met https begint, niet vanaf een
+los bestand. Zet de bestanden daarom op een website, bijvoorbeeld GitHub Pages:
+1. Maak op github.com een nieuwe repository aan en kies Public.
+2. Kies "Add file" > "Upload files" en sleep alle bestanden uit deze map erin.
+   index.html moet direct in de repository staan, niet in een submap.
+3. Ga naar Settings > Pages, kies bij Branch "main" en klik op Save.
+4. Na een paar minuten staat daar het adres. Open dat in de browser van je Quest
+   en kies "Speel met de VR-bril".
+Let op: een publieke website kan iedereen met het adres openen. In Het Oude Huis
+staan persoonlijke zinnen op de tegeltjes. Je past ze aan in index.html: zoek
+naar TEGELS.
+
+BESTANDEN
+index.html     het spel
+dad.js         Dad: 3D-model, gezichten en animaties
+three.min.js   de 3D-techniek (three.js, MIT-licentie)
+
+Records worden per browser bewaard. Deze losse versie begint dus zonder records.
+Getest in een gewone browser, niet op een Quest 2.
