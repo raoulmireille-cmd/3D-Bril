@@ -46,7 +46,7 @@ const EZRA = [
   { titel: 'Haunted Arcade', tekst: 'Een verlaten speelhal, een zaklamp en één kast die nog brandt. Durf jij de munt erin te doen?',
     info: 'Horror uit 1986, 4 levels: eng', link: 'spellen/haunted-arcade/index.html', kleur: '#6b2a86', thema: 'spook' },
   { titel: 'Deep Signal', tekst: 'Een lekkend station op de oceaanbodem, een lichtgevend bos en iets groots dat naar je luistert.',
-    info: 'Nereus-9, hoofdstuk 1: onderwateravontuur, spannend', link: 'spellen/deep-signal/index.html', kleur: '#0f6f80', thema: 'diepzee' },
+    info: 'Onderwateravontuur met 2 hoofdstukken: spannend', link: 'spellen/deep-signal/index.html', kleur: '#0f6f80', thema: 'diepzee' },
 ];
 
 /* Zoveel deuren heeft de school minstens (hoogstens 8). Lege plekken worden "Binnenkort". */

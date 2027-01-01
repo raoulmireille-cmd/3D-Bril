@@ -71,7 +71,7 @@ let zaad=7;const rnd=()=>(zaad=zaad*16807%2147483647)/2147483647;
 
 /* ---------- Basis ---------- */
 /* Versienummer: bij elke nieuwe versie met 1 ophogen en de datum aanpassen */
-const VERSIE='Versie 19',DATUM='1 januari 2027';
+const VERSIE='Versie 20',DATUM='1 januari 2027';
 const scene=new T.Scene();const camera=new T.PerspectiveCamera(60,1,.05,120);camera.rotation.order='YXZ';
 /* De speler: camera en controllers samen, zodat je in de bril kunt draaien zonder je hoofd te bewegen */
 const speler=new T.Group();scene.add(speler);speler.add(camera);

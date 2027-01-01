@@ -1,28 +1,22 @@
-THE GREAT RESET - FAMILY EDITION
-Losse browserversie met 5 levels: Vakantiepark, Nerd Revenge, De Tuinontwerper,
-Het Perfecte Leven en Het Oude Huis.
+MIJN 3D-SPELLEN (1 januari 2027, startscherm versie 20)
+Deze indeling is klaar voor GitHub Pages.
 
-OP DE COMPUTER
-Pak de zip eerst helemaal uit. Dubbelklik daarna op index.html.
-Klik op een ding om erheen te lopen en het kapot te slaan. Sleep om rond te kijken.
+OP GITHUB ZETTEN
+1. Dubbelklik op de zip. Er komt een map naast te staan. Open die map.
+2. Ga op GitHub naar je repository en kies Add file, Upload files.
+3. Selecteer ALLES in de map (Cmd + A) en sleep het naar GitHub:
+   de map spellen en de losse bestanden. Sleep niet de buitenste map zelf.
+4. Wacht tot alles geladen is en klik op Commit changes.
+   Bestanden met dezelfde naam worden vervangen door de nieuwe.
+5. Wacht 1 tot 3 minuten tot er een groen vinkje staat en ververs de website.
+   Rechtsboven op het startscherm moet "Versie 20" staan.
 
-OP DE QUEST
-De VR-stand werkt alleen vanaf een webadres dat met https begint, niet vanaf een
-los bestand. Zet de bestanden daarom op een website, bijvoorbeeld GitHub Pages:
-1. Maak op github.com een nieuwe repository aan en kies Public.
-2. Kies "Add file" > "Upload files" en sleep alle bestanden uit deze map erin.
-   index.html moet direct in de repository staan, niet in een submap.
-3. Ga naar Settings > Pages, kies bij Branch "main" en klik op Save.
-4. Na een paar minuten staat daar het adres. Open dat in de browser van je Quest
-   en kies "Speel met de VR-bril".
-Let op: een publieke website kan iedereen met het adres openen. In Het Oude Huis
-staan persoonlijke zinnen op de tegeltjes. Je past ze aan in index.html: zoek
-naar TEGELS.
+WAT ZIT ERIN
+index.html      het startscherm met de drie deuren
+spellen.js      de lijst met spellen achter de deuren
+three.min.js    het 3D-onderdeel dat alle spellen gebruiken
+spellen         per spel een eigen map, ook deep-signal met 2 hoofdstukken
+dad.js          reservekopie van het model van Dad; het spel gebruikt
+                spellen/the-great-reset/dad.js
 
-BESTANDEN
-index.html     het spel
-dad.js         Dad: 3D-model, gezichten en animaties
-three.min.js   de 3D-techniek (three.js, MIT-licentie)
-
-Records worden per browser bewaard. Deze losse versie begint dus zonder records.
-Getest in een gewone browser, niet op een Quest 2.
+Laat de mappen en bestandsnamen zoals ze zijn, anders vinden de spellen elkaar niet.
